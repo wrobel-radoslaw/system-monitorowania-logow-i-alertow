@@ -55,6 +55,9 @@ namespace backend.Migrations
                         .HasColumnType("text")
                         .HasColumnName("machine_id");
 
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("RuleName")
                         .IsRequired()
                         .HasColumnType("text")
