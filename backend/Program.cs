@@ -69,36 +69,50 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
 // =====================================================
 // AUTOMATYCZNE MIGRACJE BAZY DANYCH
 // =====================================================
 
-using (var scope = app.Services.CreateScope())
+// =====================================================
+// AUTOMATYCZNE MIGRACJE BAZY DANYCH
+// =====================================================
+
+if (!app.Environment.IsEnvironment("Testing"))
 {
-    var db = scope.ServiceProvider
-        .GetRequiredService<AppDbContext>();
-
-    try
+    using (var scope = app.Services.CreateScope())
     {
-        app.Logger.LogInformation(
-            "Applying database migrations..."
-        );
+        var db = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
 
-        await db.Database.MigrateAsync();
+        try
+        {
+            app.Logger.LogInformation(
+                "Applying database migrations..."
+            );
 
-        app.Logger.LogInformation(
-            "Database migrations applied successfully."
-        );
+            await db.Database.MigrateAsync();
+
+            app.Logger.LogInformation(
+                "Database migrations applied successfully."
+            );
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogCritical(
+                ex,
+                "Failed to apply database migrations."
+            );
+
+            throw;
+        }
     }
-    catch (Exception ex)
-    {
-        app.Logger.LogCritical(
-            ex,
-            "Failed to apply database migrations."
-        );
-
-        throw;
-    }
+}
+else
+{
+    app.Logger.LogInformation(
+        "Skipping automatic database migrations in Testing environment."
+    );
 }
 
 // Middleware obsługujący niedostępność bazy danych
