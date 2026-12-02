@@ -70,6 +70,51 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// =====================================================
+// AUTOMATYCZNE MIGRACJE BAZY DANYCH
+// =====================================================
+
+// =====================================================
+// AUTOMATYCZNE MIGRACJE BAZY DANYCH
+// =====================================================
+
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
+
+        try
+        {
+            app.Logger.LogInformation(
+                "Applying database migrations..."
+            );
+
+            await db.Database.MigrateAsync();
+
+            app.Logger.LogInformation(
+                "Database migrations applied successfully."
+            );
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogCritical(
+                ex,
+                "Failed to apply database migrations."
+            );
+
+            throw;
+        }
+    }
+}
+else
+{
+    app.Logger.LogInformation(
+        "Skipping automatic database migrations in Testing environment."
+    );
+}
+
 // Middleware obsługujący niedostępność bazy danych
 app.Use(async (context, next) =>
 {
@@ -667,6 +712,13 @@ static bool IsDatabaseUnavailable(Exception exception)
 {
     while (exception != null)
     {
+        if (exception is PostgresException postgresException)
+        {
+            // Błędy SQL związane ze schematem lub zapytaniem
+            // nie oznaczają niedostępności bazy danych.
+            return false;
+        }
+
         if (exception is NpgsqlException ||
             exception is TimeoutException)
         {
