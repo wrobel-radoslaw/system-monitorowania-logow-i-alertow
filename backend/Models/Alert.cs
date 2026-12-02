@@ -18,4 +18,6 @@ public class Alert
     public string DeliveryStatus { get; set; } = "PENDING";
     public int Attempts {get; set;} = 0;
     public int? LastHttpStatus {get; set; }
+    public DateTime? NextAttemptAt { get; set; }
+    
 }

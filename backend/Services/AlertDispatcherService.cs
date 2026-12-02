@@ -1,10 +1,11 @@
+
 using backend.DTOs;
+using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using backend.Data;
 using backend.Models;
-using System.Text.Json.Serialization;
-using backend.Enums;
 
 namespace backend.Services;
 
@@ -14,14 +15,25 @@ public class AlertDispatcherService : BackgroundService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<AlertDispatcherService> _logger;
 
+    private const int MaxAttempts = 3;
+
+    private static readonly TimeSpan PollingInterval =
+        TimeSpan.FromSeconds(2);
+
+    // Rezerwacja chroni alert przed przejęciem przez inny dispatcher.
+    // Po awarii procesu alert ponownie stanie się dostępny.
+    private static readonly TimeSpan ClaimDuration =
+        TimeSpan.FromMinutes(1);
+
+    private static readonly TimeSpan[] RetryDelays =
+    {
+        TimeSpan.FromSeconds(5),
+        TimeSpan.FromSeconds(30)
+    };
+
     private static readonly JsonSerializerOptions WebhookJsonOptions =
-        new(JsonSerializerDefaults.Web)
-        {
-            Converters =
-            {
-                new JsonStringEnumConverter()
-            }
-        };
+        new(JsonSerializerDefaults.Web);
+
     public AlertDispatcherService(
         IServiceScopeFactory scopeFactory,
         IHttpClientFactory httpClientFactory,
@@ -52,12 +64,20 @@ public class AlertDispatcherService : BackgroundService
             {
                 _logger.LogError(
                     ex,
-                    "Error while processing pending alerts.");
+                    "Error while processing alerts.");
             }
 
-            await Task.Delay(
-                TimeSpan.FromSeconds(2),
-                stoppingToken);
+            try
+            {
+                await Task.Delay(
+                    PollingInterval,
+                    stoppingToken);
+            }
+            catch (OperationCanceledException)
+                when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
         }
 
         _logger.LogInformation("Alert dispatcher stopped.");
@@ -71,23 +91,46 @@ public class AlertDispatcherService : BackgroundService
         var db = scope.ServiceProvider
             .GetRequiredService<AppDbContext>();
 
-        var pendingAlerts = await db.Alerts
+        var now = DateTime.UtcNow;
+
+        // Pierwsze próby oraz alerty oczekujące na retry.
+        var alerts = await db.Alerts
             .AsNoTracking()
-            .Where(a => a.DeliveryStatus == "PENDING")
+            .Where(a =>
+                a.Attempts < MaxAttempts &&
+                (
+                    a.DeliveryStatus == "PENDING" ||
+                    (
+                        a.DeliveryStatus == "FAILED" &&
+                        a.NextAttemptAt != null &&
+                        a.NextAttemptAt <= now
+                    )
+                ))
             .OrderBy(a => a.TriggeredAt)
             .Take(20)
             .ToListAsync(stoppingToken);
 
-        foreach (var alert in pendingAlerts)
+        foreach (var alert in alerts)
         {
             stoppingToken.ThrowIfCancellationRequested();
 
-            // Zarezerwowanie próby.
-            // FAILED zapobiega ponownej próbie po restarcie w M2.
+            var claimTime = DateTime.UtcNow;
+
+            // Atomowa rezerwacja alertu.
+            // NextAttemptAt pełni również funkcję terminu wygaśnięcia
+            // rezerwacji w przypadku awarii procesu.
             var claimed = await db.Alerts
                 .Where(a =>
                     a.AlertId == alert.AlertId &&
-                    a.DeliveryStatus == "PENDING")
+                    a.Attempts < MaxAttempts &&
+                    (
+                        a.DeliveryStatus == "PENDING" ||
+                        (
+                            a.DeliveryStatus == "FAILED" &&
+                            a.NextAttemptAt != null &&
+                            a.NextAttemptAt <= claimTime
+                        )
+                    ))
                 .ExecuteUpdateAsync(
                     setters => setters
                         .SetProperty(
@@ -98,90 +141,169 @@ public class AlertDispatcherService : BackgroundService
                             a => a.Attempts + 1)
                         .SetProperty(
                             a => a.LastHttpStatus,
-                            (int?)null),
+                            (int?)null)
+                        .SetProperty(
+                            a => a.NextAttemptAt,
+                            claimTime.Add(ClaimDuration)),
                     stoppingToken);
 
-            // Inny dispatcher mógł już przejąć ten alert.
+            // Alert został już przejęty przez inny dispatcher.
             if (claimed == 0)
-            {
                 continue;
-            }
 
-            await SendAlert(alert, db, stoppingToken);
+            int attemptNumber = alert.Attempts + 1;
+
+            await SendAlert(
+                alert,
+                db,
+                attemptNumber,
+                stoppingToken);
         }
     }
 
-
-private async Task SendAlert(
-    Alert alert,
-    AppDbContext db,
-    CancellationToken stoppingToken)
-{
-    int? httpStatus = null;
-    bool success = false;
-
-    try
+    private async Task SendAlert(
+        Alert alert,
+        AppDbContext db,
+        int attemptNumber,
+        CancellationToken stoppingToken)
     {
-        var client = _httpClientFactory
-            .CreateClient("Webhook");
+        int? httpStatus = null;
+        bool success = false;
+        bool retryable = false;
 
-        var payload = new WebhookPayload
+        try
         {
-            AlertId = alert.AlertId,
-            EventId = alert.EventId,
-            MachineId = alert.MachineId,
-            RuleName = alert.RuleName,
-            Severity = alert.Severity,
-            TriggeredAt = new DateTimeOffset(
-                DateTime.SpecifyKind(
-                    alert.TriggeredAt,
-                    DateTimeKind.Utc))
-        };
+            var client = _httpClientFactory
+                .CreateClient("Webhook");
 
-        using var response = await client.PostAsJsonAsync(
-            "",
-            payload,
-            WebhookJsonOptions,
-            stoppingToken);
+            var payload = new WebhookPayload
+            {
+                AlertId = alert.AlertId,
+                EventId = alert.EventId,
+                MachineId = alert.MachineId,
+                RuleName = alert.RuleName,
+                Severity = alert.Severity,
+                TriggeredAt = new DateTimeOffset(
+                    DateTime.SpecifyKind(
+                        alert.TriggeredAt,
+                        DateTimeKind.Utc))
+            };
 
-        httpStatus = (int)response.StatusCode;
-        success = response.IsSuccessStatusCode;
+            using var response = await client.PostAsJsonAsync(
+                "",
+                payload,
+                WebhookJsonOptions,
+                stoppingToken);
 
-        _logger.LogInformation(
-            "Webhook response for alert {AlertId}: HTTP {StatusCode}",
-            alert.AlertId,
-            httpStatus);
-    }
-    catch (OperationCanceledException)
-        when (stoppingToken.IsCancellationRequested)
-    {
-        throw;
-    }
-    catch (OperationCanceledException ex)
-    {
-        _logger.LogWarning(
-            ex,
-            "Webhook timeout for alert {AlertId}.",
-            alert.AlertId);
-    }
-    catch (HttpRequestException ex)
-    {
-        _logger.LogWarning(
-            ex,
-            "Webhook request failed for alert {AlertId}.",
-            alert.AlertId);
-    }
+            httpStatus = (int)response.StatusCode;
 
-    await db.Alerts
-        .Where(a => a.AlertId == alert.AlertId)
-        .ExecuteUpdateAsync(
-            setters => setters
-                .SetProperty(
-                    a => a.DeliveryStatus,
-                    success ? "SENT" : "FAILED")
-                .SetProperty(
-                    a => a.LastHttpStatus,
-                    httpStatus),
-            stoppingToken);
-}
+            success = response.IsSuccessStatusCode;
+
+            // Ponawiamy wyłącznie HTTP 429 i 5xx.
+            retryable =
+                response.StatusCode == HttpStatusCode.TooManyRequests ||
+                (int)response.StatusCode >= 500;
+
+            _logger.LogInformation(
+                "Webhook response for alert {AlertId}: HTTP {StatusCode}, attempt {Attempt}",
+                alert.AlertId,
+                httpStatus,
+                attemptNumber);
+        }
+        catch (OperationCanceledException)
+            when (stoppingToken.IsCancellationRequested)
+        {
+            // Nie zapisujemy wyniku anulowanego żądania.
+            // Rezerwacja wygaśnie i alert będzie można odzyskać.
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            // Timeout klienta HTTP.
+            retryable = true;
+
+            _logger.LogWarning(
+                ex,
+                "Webhook timeout for alert {AlertId}, attempt {Attempt}.",
+                alert.AlertId,
+                attemptNumber);
+        }
+        catch (HttpRequestException ex)
+        {
+            // Błąd połączenia z webhookiem.
+            retryable = true;
+
+            _logger.LogWarning(
+                ex,
+                "Webhook connection failed for alert {AlertId}, attempt {Attempt}.",
+                alert.AlertId,
+                attemptNumber);
+        }
+
+        bool shouldRetry =
+            !success &&
+            retryable &&
+            attemptNumber < MaxAttempts;
+
+        DateTime? nextAttemptAt = null;
+
+        string deliveryStatus;
+
+        if (success)
+        {
+            deliveryStatus = "SENT";
+        }
+        else if (shouldRetry)
+        {
+            deliveryStatus = "FAILED";
+
+            var delay = RetryDelays[attemptNumber - 1];
+
+            nextAttemptAt = DateTime.UtcNow.Add(delay);
+        }
+        else
+        {
+            deliveryStatus = "FAILED";
+        }
+
+        // Zapis wyniku dostawy w PostgreSQL.
+        await db.Alerts
+            .Where(a => a.AlertId == alert.AlertId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(
+                        a => a.DeliveryStatus,
+                        deliveryStatus)
+                    .SetProperty(
+                        a => a.LastHttpStatus,
+                        httpStatus)
+                    .SetProperty(
+                        a => a.NextAttemptAt,
+                        nextAttemptAt),
+                stoppingToken);
+
+        if (success)
+        {
+            _logger.LogInformation(
+                "Alert {AlertId} successfully delivered.",
+                alert.AlertId);
+        }
+        else if (shouldRetry)
+        {
+            _logger.LogWarning(
+                "Alert {AlertId} will be retried at {NextAttemptAt}. Attempt {Attempt}/{MaxAttempts}.",
+                alert.AlertId,
+                nextAttemptAt,
+                attemptNumber,
+                MaxAttempts);
+        }
+        else
+        {
+            _logger.LogError(
+                "Alert {AlertId} delivery permanently failed. HTTP status: {StatusCode}, attempts: {Attempts}.",
+                alert.AlertId,
+                httpStatus,
+                attemptNumber);
+        }
+    }
 }
