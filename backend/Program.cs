@@ -701,7 +701,8 @@ static AlertDto ToAlertDTO(Alert a)
         ),
         Attempts = a.Attempts,
         LastHttpStatus = a.LastHttpStatus,
-        NextAttemptAt = a.NextAttemptAt
+        NextAttemptAt = a.NextAttemptAt,
+        ClaimedUntil = a.ClaimedUntil
     };
 }
 

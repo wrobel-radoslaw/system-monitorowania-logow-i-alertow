@@ -19,5 +19,6 @@ public class Alert
     public int Attempts {get; set;} = 0;
     public int? LastHttpStatus {get; set; }
     public DateTime? NextAttemptAt { get; set; }
+    public DateTime? ClaimedUntil { get; set; }
     
 }

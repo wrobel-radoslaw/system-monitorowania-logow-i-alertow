@@ -83,84 +83,123 @@ public class AlertDispatcherService : BackgroundService
         _logger.LogInformation("Alert dispatcher stopped.");
     }
 
-    private async Task ProcessPendingAlerts(
-        CancellationToken stoppingToken)
+
+private async Task ProcessPendingAlerts(
+    CancellationToken stoppingToken)
+{
+    using var scope = _scopeFactory.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+    var now = DateTime.UtcNow;
+
+    // 1. Odzyskanie alertów, których rezerwacja wygasła,
+    // ale wykorzystano już wszystkie dostępne próby.
+    await db.Alerts
+        .Where(a =>
+            a.DeliveryStatus == "PROCESSING" &&
+            a.ClaimedUntil != null &&
+            a.ClaimedUntil <= now &&
+            a.Attempts >= MaxAttempts)
+        .ExecuteUpdateAsync(
+            setters => setters
+                .SetProperty(
+                    a => a.DeliveryStatus,
+                    "FAILED")
+                .SetProperty(
+                    a => a.ClaimedUntil,
+                    (DateTime?)null)
+                .SetProperty(
+                    a => a.NextAttemptAt,
+                    (DateTime?)null),
+            stoppingToken);
+
+    // 2. Pobranie alertów gotowych do wysłania.
+    // Uwzględniamy również alerty PROCESSING,
+    // których rezerwacja wygasła po awarii backendu.
+    var alerts = await db.Alerts
+        .AsNoTracking()
+        .Where(a =>
+            a.Attempts < MaxAttempts &&
+            (
+                a.DeliveryStatus == "PENDING" ||
+
+                (
+                    a.DeliveryStatus == "FAILED" &&
+                    a.NextAttemptAt != null &&
+                    a.NextAttemptAt <= now
+                ) ||
+
+                (
+                    a.DeliveryStatus == "PROCESSING" &&
+                    a.ClaimedUntil != null &&
+                    a.ClaimedUntil <= now
+                )
+            ))
+        .OrderBy(a => a.TriggeredAt)
+        .Take(20)
+        .ToListAsync(stoppingToken);
+
+    foreach (var alert in alerts)
     {
-        using var scope = _scopeFactory.CreateScope();
+        stoppingToken.ThrowIfCancellationRequested();
 
-        var db = scope.ServiceProvider
-            .GetRequiredService<AppDbContext>();
+        var claimTime = DateTime.UtcNow;
 
-        var now = DateTime.UtcNow;
-
-        // Pierwsze próby oraz alerty oczekujące na retry.
-        var alerts = await db.Alerts
-            .AsNoTracking()
+        // 3. Atomowa rezerwacja alertu.
+        // Tylko jeden dispatcher może przejąć alert.
+        var claimed = await db.Alerts
             .Where(a =>
+                a.AlertId == alert.AlertId &&
                 a.Attempts < MaxAttempts &&
                 (
                     a.DeliveryStatus == "PENDING" ||
+
                     (
                         a.DeliveryStatus == "FAILED" &&
                         a.NextAttemptAt != null &&
-                        a.NextAttemptAt <= now
+                        a.NextAttemptAt <= claimTime
+                    ) ||
+
+                    (
+                        a.DeliveryStatus == "PROCESSING" &&
+                        a.ClaimedUntil != null &&
+                        a.ClaimedUntil <= claimTime
                     )
                 ))
-            .OrderBy(a => a.TriggeredAt)
-            .Take(20)
-            .ToListAsync(stoppingToken);
-
-        foreach (var alert in alerts)
-        {
-            stoppingToken.ThrowIfCancellationRequested();
-
-            var claimTime = DateTime.UtcNow;
-
-            // Atomowa rezerwacja alertu.
-            // NextAttemptAt pełni również funkcję terminu wygaśnięcia
-            // rezerwacji w przypadku awarii procesu.
-            var claimed = await db.Alerts
-                .Where(a =>
-                    a.AlertId == alert.AlertId &&
-                    a.Attempts < MaxAttempts &&
-                    (
-                        a.DeliveryStatus == "PENDING" ||
-                        (
-                            a.DeliveryStatus == "FAILED" &&
-                            a.NextAttemptAt != null &&
-                            a.NextAttemptAt <= claimTime
-                        )
-                    ))
-                .ExecuteUpdateAsync(
-                    setters => setters
-                        .SetProperty(
-                            a => a.DeliveryStatus,
-                            "FAILED")
-                        .SetProperty(
-                            a => a.Attempts,
-                            a => a.Attempts + 1)
-                        .SetProperty(
-                            a => a.LastHttpStatus,
-                            (int?)null)
-                        .SetProperty(
-                            a => a.NextAttemptAt,
-                            claimTime.Add(ClaimDuration)),
-                    stoppingToken);
-
-            // Alert został już przejęty przez inny dispatcher.
-            if (claimed == 0)
-                continue;
-
-            int attemptNumber = alert.Attempts + 1;
-
-            await SendAlert(
-                alert,
-                db,
-                attemptNumber,
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(
+                        a => a.DeliveryStatus,
+                        "PROCESSING")
+                    .SetProperty(
+                        a => a.Attempts,
+                        a => a.Attempts + 1)
+                    .SetProperty(
+                        a => a.LastHttpStatus,
+                        (int?)null)
+                    .SetProperty(
+                        a => a.NextAttemptAt,
+                        (DateTime?)null)
+                    .SetProperty(
+                        a => a.ClaimedUntil,
+                        claimTime.Add(ClaimDuration)),
                 stoppingToken);
-        }
-    }
 
+        // Inny dispatcher przejął alert.
+        if (claimed == 0)
+            continue;
+
+        int attemptNumber = alert.Attempts + 1;
+
+        await SendAlert(
+            alert,
+            db,
+            attemptNumber,
+            stoppingToken);
+    }
+}
     private async Task SendAlert(
         Alert alert,
         AppDbContext db,
@@ -267,20 +306,26 @@ public class AlertDispatcherService : BackgroundService
         }
 
         // Zapis wyniku dostawy w PostgreSQL.
-        await db.Alerts
-            .Where(a => a.AlertId == alert.AlertId)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(
-                        a => a.DeliveryStatus,
-                        deliveryStatus)
-                    .SetProperty(
-                        a => a.LastHttpStatus,
-                        httpStatus)
-                    .SetProperty(
-                        a => a.NextAttemptAt,
-                        nextAttemptAt),
-                stoppingToken);
+// Zapis wyniku dostawy w PostgreSQL.
+await db.Alerts
+    .Where(a =>
+        a.AlertId == alert.AlertId &&
+        a.DeliveryStatus == "PROCESSING")
+    .ExecuteUpdateAsync(
+        setters => setters
+            .SetProperty(
+                a => a.DeliveryStatus,
+                deliveryStatus)
+            .SetProperty(
+                a => a.LastHttpStatus,
+                httpStatus)
+            .SetProperty(
+                a => a.NextAttemptAt,
+                nextAttemptAt)
+            .SetProperty(
+                a => a.ClaimedUntil,
+                (DateTime?)null),
+        stoppingToken);
 
         if (success)
         {
