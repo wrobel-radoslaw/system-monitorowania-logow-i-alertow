@@ -696,9 +696,16 @@ static AlertDto ToAlertDTO(Alert a)
                 DateTimeKind.Utc
             )
         ),
-        DeliveryStatus = Enum.Parse<AlertDeliveryStatus>(
-            a.DeliveryStatus
-        ),
+        DeliveryStatus = a.DeliveryStatus switch
+        {
+            "PROCESSING" => AlertDeliveryStatus.PENDING,
+            "PENDING" => AlertDeliveryStatus.PENDING,
+            "SENT" => AlertDeliveryStatus.SENT,
+            "FAILED" => AlertDeliveryStatus.FAILED,
+            _ => throw new InvalidOperationException(
+                $"Nieznany status dostarczenia alertu: {a.DeliveryStatus}"
+            )
+        },
         Attempts = a.Attempts,
         LastHttpStatus = a.LastHttpStatus,
         NextAttemptAt = a.NextAttemptAt,
