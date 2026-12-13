@@ -20,4 +20,6 @@ public class AlertDto
 
     public int Attempts {get; set; }
     public int? LastHttpStatus { get; set; }
+    public DateTime? NextAttemptAt { get; set; }
+    public DateTime? ClaimedUntil { get; set; }
 }
