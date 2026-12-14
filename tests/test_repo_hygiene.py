@@ -6,7 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ENV_KEYS = {
     "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_PORT", "API_PORT", "FRONTEND_PORT",
-    "WEBHOOK_STUB_PORT", "WEBHOOK_STUB_RESPONSE_STATUS",
+    "WEBHOOK_STUB_PORT", "WEBHOOK_STUB_RESPONSE_STATUS", "AI_ENDPOINT", "AI_MODEL", "AI_API_KEY",
+    "AI_TIMEOUT_SECONDS",
 }
 IGNORED_DIRS = {
     ".git", "__pycache__", ".pytest_cache", ".venv", "venv", "node_modules",
