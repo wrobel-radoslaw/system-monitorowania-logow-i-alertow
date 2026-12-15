@@ -30,6 +30,10 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-csp};Username=${POSTGRES_USER:-csp};Password=${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}"
       Webhook__Url: http://webhook-stub:8080/webhook
+      Ai__Endpoint: ${AI_ENDPOINT:-}
+      Ai__Model: ${AI_MODEL:-}
+      Ai__ApiKey: ${AI_API_KEY:-}
+      Ai__TimeoutSeconds: ${AI_TIMEOUT_SECONDS:-90}
     ports:
       - target: 8080
         published: "${API_PORT:-5136}"

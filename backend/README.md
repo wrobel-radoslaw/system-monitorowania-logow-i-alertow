@@ -343,3 +343,11 @@ docker compose start db
 ```
 
 Zatrzymanie kontenera nie usuwa danych zapisanych w wolumenie.
+
+## Wczesne ostrzeganie i raporty AI
+
+Detektor analizuje osobno dla każdej maszyny pełne okna UTC o długości 60 sekund. Wymaga pięciu poprzedzających okien baseline z zaobserwowaną aktywnością maszyny oraz dwóch kolejnych okien powyżej progu. Przy powtarzających się WARN i brakującym oknie baseline tworzy ocenę `INSUFFICIENT_DATA`, która nie potwierdza degradacji; jej raport jawnie opisuje brak danych, a nieznane baseline i próg są zwracane jako `null`. Parametry domyślne można zmienić przez `EarlyWarning__WindowSeconds`, `EarlyWarning__BaselineWindowCount`, `EarlyWarning__RequiredConsecutiveWindows`, `EarlyWarning__ThresholdAdditive`, `EarlyWarning__ThresholdMultiplier` i `EarlyWarning__RuleVersion`.
+
+Raport jest generowany przez endpoint zgodny z API OpenAI Chat Completions. Ustaw zmienne środowiskowe `Ai__Endpoint`, `Ai__Model` i `Ai__ApiKey` (w Docker Compose: `AI_ENDPOINT`, `AI_MODEL`, `AI_API_KEY`). Każda wersja raportu zapisuje migawkę ograniczonych dowodów użytych przy generowaniu. Gdy provider nie jest skonfigurowany lub zwróci niepoprawną odpowiedź, epizod pozostaje dostępny, a raport zapisuje status `UNAVAILABLE` albo `GENERATION_FAILED`.
+
+Odczyt epizodów i raportów jest dostępny przez `GET /api/early-warnings`, `GET /api/early-warnings/{episodeId}`, `GET /api/early-warnings/{episodeId}/reports` oraz `GET /api/early-warnings/{episodeId}/reports/{version}`.

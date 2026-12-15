@@ -84,6 +84,153 @@ namespace backend.Migrations
                     b.ToTable("alerts", (string)null);
                 });
 
+            modelBuilder.Entity("backend.Models.EarlyWarningEpisode", b =>
+                {
+                    b.Property<string>("EpisodeId")
+                        .HasColumnType("text")
+                        .HasColumnName("episode_id");
+
+                    b.Property<decimal?>("BaselineWarnAverage")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("baseline_warn_average");
+
+                    b.Property<int>("BaselineWindowCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("baseline_window_count");
+
+                    b.Property<int>("CurrentWarnCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_warn_count");
+
+                    b.Property<DateTime>("DetectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("detected_at");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<DateTime>("LastUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_updated_at");
+
+                    b.Property<string>("MachineId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("machine_id");
+
+                    b.Property<int>("RequiredConsecutiveWindows")
+                        .HasColumnType("integer")
+                        .HasColumnName("required_consecutive_windows");
+
+                    b.Property<string>("RuleVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("rule_version");
+
+                    b.PrimitiveCollection<string>("SourceEventIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("source_event_ids");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("Threshold")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("threshold");
+
+                    b.Property<string>("WarningReason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("warning_reason");
+
+                    b.Property<string>("WindowMetricsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("window_metrics");
+
+                    b.Property<int>("WindowSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("window_seconds");
+
+                    b.HasKey("EpisodeId");
+
+                    b.HasIndex("MachineId", "Status")
+                        .HasDatabaseName("ix_early_warning_episodes_machine_status");
+
+                    b.ToTable("early_warning_episodes", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.EarlyWarningReport", b =>
+                {
+                    b.Property<string>("ReportId")
+                        .HasColumnType("text")
+                        .HasColumnName("report_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.PrimitiveCollection<string>("DataLimitations")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("data_limitations");
+
+                    b.Property<string>("EpisodeId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("episode_id");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text")
+                        .HasColumnName("error_message");
+
+                    b.Property<string>("EvidenceJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("evidence_json");
+
+                    b.PrimitiveCollection<string>("Hypotheses")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("hypotheses");
+
+                    b.PrimitiveCollection<string>("RecommendedChecks")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("recommended_checks");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("text")
+                        .HasColumnName("summary");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("ReportId");
+
+                    b.HasIndex("EpisodeId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_early_warning_reports_episode_version");
+
+                    b.ToTable("early_warning_reports", (string)null);
+                });
+
             modelBuilder.Entity("backend.Models.Event", b =>
                 {
                     b.Property<string>("EventId")
@@ -124,6 +271,15 @@ namespace backend.Migrations
                     b.HasKey("EventId");
 
                     b.ToTable("events", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.EarlyWarningReport", b =>
+                {
+                    b.HasOne("backend.Models.EarlyWarningEpisode", null)
+                        .WithMany()
+                        .HasForeignKey("EpisodeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

@@ -7,6 +7,7 @@ using backend.Models;
 using backend.DTOs;
 using backend.Enums;
 using backend.Services;
+using backend.Options;
 
 var allowedSeverities = new[]
 {
@@ -31,6 +32,18 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Services.AddProblemDetails();
+
+builder.Services.AddOptions<EarlyWarningOptions>()
+    .Bind(builder.Configuration.GetSection("EarlyWarning"))
+    .Validate(o => o.WindowSeconds > 0 && o.BaselineWindowCount > 0 &&
+        o.RequiredConsecutiveWindows > 0 && o.ThresholdAdditive >= 0 && o.ThresholdMultiplier > 0,
+        "Nieprawidłowa konfiguracja EarlyWarning.")
+    .ValidateOnStart();
+builder.Services.AddScoped<EarlyWarningDetectionService>();
+builder.Services.AddOptions<AiOptions>().Bind(builder.Configuration.GetSection("Ai"));
+builder.Services.AddHttpClient<AiReportsService>();
+builder.Services.AddSingleton<EarlyWarningReportQueue>();
+builder.Services.AddScoped<EarlyWarningReportService>();
 
 // Konfiguracja bazy danych
 var connectionString = builder.Configuration
@@ -63,6 +76,7 @@ builder.Services.AddHttpClient("Webhook", client =>
 
 // Dispatcher alertów
 builder.Services.AddHostedService<AlertDispatcherService>();
+builder.Services.AddHostedService<AiReportWorker>();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -207,6 +221,8 @@ app.MapGet("/api/health", async (
 app.MapPost("/api/events", async (
     CreateEventRequest request,
     AppDbContext db,
+    EarlyWarningDetectionService earlyWarningDetector,
+    ILogger<Program> logger,
     CancellationToken cancellationToken) =>
 {
     // Walidacja wymaganych pól
@@ -322,7 +338,16 @@ app.MapPost("/api/events", async (
         );
     }
 
-    // Odpowiedź
+    // Best-effort: detector errors must not block event storage or critical alerts.
+    try
+    {
+        await earlyWarningDetector.ProcessEventAsync(newEvent, cancellationToken);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Early warning processing failed for event {EventId}", eventId);
+    }
+
     var response = ToEventDTO(newEvent);
 
     return Results.Created(
@@ -665,6 +690,47 @@ app.MapGet("/api/alerts", async (
 // MAPOWANIE DTO
 // =====================================================
 
+app.MapGet("/api/early-warnings", async (AppDbContext db, CancellationToken cancellationToken) =>
+{
+    var episodes = await db.EarlyWarningEpisodes.AsNoTracking()
+        .OrderByDescending(e => e.StartedAt)
+        .ToListAsync(cancellationToken);
+    return Results.Ok(episodes.Select(ToEarlyWarningDto).ToList());
+})
+    .WithTags("Early warnings")
+    .WithSummary("Pobiera wykryte epizody wczesnego ostrzegania");
+
+app.MapGet("/api/early-warnings/{episodeId}", async (string episodeId, AppDbContext db, CancellationToken cancellationToken) =>
+{
+    var episode = await db.EarlyWarningEpisodes.AsNoTracking()
+        .FirstOrDefaultAsync(e => e.EpisodeId == episodeId, cancellationToken);
+    return episode is null ? Results.NotFound() : Results.Ok(ToEarlyWarningDto(episode));
+})
+    .WithTags("Early warnings")
+    .WithSummary("Pobiera szczegóły epizodu");
+
+app.MapGet("/api/early-warnings/{episodeId}/reports", async (string episodeId, AppDbContext db, CancellationToken cancellationToken) =>
+{
+    if (!await db.EarlyWarningEpisodes.AnyAsync(e => e.EpisodeId == episodeId, cancellationToken))
+        return Results.NotFound();
+    var reports = await db.EarlyWarningReports.AsNoTracking()
+        .Where(r => r.EpisodeId == episodeId)
+        .OrderBy(r => r.Version)
+        .ToListAsync(cancellationToken);
+    return Results.Ok(reports.Select(EarlyWarningReportService.ToDto).ToList());
+})
+    .WithTags("Early warnings")
+    .WithSummary("Pobiera historię wersji raportów epizodu");
+
+app.MapGet("/api/early-warnings/{episodeId}/reports/{version:int}", async (string episodeId, int version, AppDbContext db, CancellationToken cancellationToken) =>
+{
+    var report = await db.EarlyWarningReports.AsNoTracking()
+        .FirstOrDefaultAsync(r => r.EpisodeId == episodeId && r.Version == version, cancellationToken);
+    return report is null ? Results.NotFound() : Results.Ok(EarlyWarningReportService.ToDto(report));
+})
+    .WithTags("Early warnings")
+    .WithSummary("Pobiera wskazaną wersję raportu epizodu");
+
 static EventDto ToEventDTO(Event e)
 {
     return new EventDto
@@ -679,6 +745,18 @@ static EventDto ToEventDTO(Event e)
         Message = e.Message,
         Status = e.Status
     };
+}
+
+static EarlyWarningDto ToEarlyWarningDto(EarlyWarningEpisode e)
+{
+    var windows = System.Text.Json.JsonSerializer.Deserialize<List<EarlyWarningWindowDto>>(
+        e.WindowMetricsJson,
+        new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)) ?? new();
+    return new EarlyWarningDto(
+        e.EpisodeId, e.MachineId, e.Status, e.StartedAt, e.DetectedAt, e.LastUpdatedAt, e.EndedAt,
+        e.BaselineWarnAverage, e.Threshold, e.CurrentWarnCount, e.WindowSeconds,
+        e.BaselineWindowCount, e.RequiredConsecutiveWindows, e.RuleVersion,
+        e.WarningReason, e.SourceEventIds, windows);
 }
 
 static AlertDto ToAlertDTO(Alert a)

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using backend.Data;
+using backend.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -16,8 +17,22 @@ namespace ApiIntegrationTests.Infrastructure;
 
 public sealed class ApiTestFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
-        .Build();
+    private readonly PostgreSqlContainer? _postgres;
+    private readonly string? _sharedConnectionString;
+
+    public ApiTestFactory()
+    {
+        _postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
+    }
+
+    private ApiTestFactory(string sharedConnectionString)
+    {
+        _sharedConnectionString = sharedConnectionString;
+    }
+
+    public static ApiTestFactory ForConnectionString(string connectionString) => new(connectionString);
+
+    public string ConnectionString => _sharedConnectionString ?? _postgres!.GetConnectionString();
 
     public static JsonSerializerOptions JsonOptions { get; } = new(JsonSerializerDefaults.Web)
     {
@@ -28,33 +43,41 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>, IAsyncLifet
     };
 
     public WebhookRecorder WebhookRecorder { get; } = new();
+    internal AiStubHandler AiStub { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.ConfigureLogging(l => l.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning));
-        builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionString);
         builder.UseSetting("Webhook:Url", "http://127.0.0.1/webhook");
+        builder.UseSetting("Ai:Endpoint", "http://ai-stub.test/report");
+        builder.UseSetting("Ai:Model", "test-model");
+        builder.UseSetting("Ai:ApiKey", "test-key");
 
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options =>
-                options.UseNpgsql(_postgres.GetConnectionString()));
+                options.UseNpgsql(ConnectionString));
 
             services.AddHttpClient("Webhook")
                 .ConfigurePrimaryHttpMessageHandler(() => new RecordingWebhookHandler(WebhookRecorder));
+
+            services.AddHttpClient<AiReportsService>()
+                .ConfigurePrimaryHttpMessageHandler(() => AiStub);
         });
     }
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
+        if (_postgres is not null)
+            await _postgres.StartAsync();
 
         // Migracja przed startem hosta zapobiega wyścigowi pierwszego ticka AlertDispatcherService.
         var dbOptions = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(ConnectionString)
             .Options;
 
         await using var db = new AppDbContext(dbOptions);
@@ -65,15 +88,20 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>, IAsyncLifet
     {
         WebhookRecorder.SetResponseStatus(HttpStatusCode.OK);
         WebhookRecorder.Clear();
+        AiStub.SetResponse("""
+            {"summary":"The warning rate increased across consecutive windows.","hypotheses":["A gradual mechanical degradation may be occurring."],"recommendedChecks":["Inspect vibration sensor readings."],"dataLimitations":[]}
+            """);
+        AiStub.SetStatusCode(HttpStatusCode.OK);
 
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.ExecuteSqlRawAsync("DELETE FROM alerts; DELETE FROM events;");
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM early_warning_reports; DELETE FROM early_warning_episodes; DELETE FROM alerts; DELETE FROM events;");
     }
 
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
-        await _postgres.DisposeAsync();
+        if (_postgres is not null)
+            await _postgres.DisposeAsync();
     }
 }

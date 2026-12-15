@@ -1,0 +1,25 @@
+{
+  "machineId": "press-gradual-01",
+  "events": [
+    { "timestamp": "2026-01-01T08:00:10Z", "severity": "WARN", "code": "VIBRATION", "message": "Baseline warning", "eventId": "gd-000" },
+    { "timestamp": "2026-01-01T08:01:10Z", "severity": "WARN", "code": "VIBRATION", "message": "Baseline warning", "eventId": "gd-001" },
+    { "timestamp": "2026-01-01T08:02:10Z", "severity": "WARN", "code": "VIBRATION", "message": "Baseline warning", "eventId": "gd-002" },
+    { "timestamp": "2026-01-01T08:03:10Z", "severity": "WARN", "code": "VIBRATION", "message": "Baseline warning", "eventId": "gd-003" },
+    { "timestamp": "2026-01-01T08:04:10Z", "severity": "WARN", "code": "VIBRATION", "message": "Baseline warning", "eventId": "gd-004" },
+    { "timestamp": "2026-01-01T08:05:05Z", "severity": "WARN", "code": "VIBRATION", "message": "Increasing vibration", "eventId": "gd-005" },
+    { "timestamp": "2026-01-01T08:05:15Z", "severity": "WARN", "code": "VIBRATION", "message": "Increasing vibration", "eventId": "gd-006" },
+    { "timestamp": "2026-01-01T08:05:25Z", "severity": "WARN", "code": "VIBRATION", "message": "Increasing vibration", "eventId": "gd-007" },
+    { "timestamp": "2026-01-01T08:05:45Z", "severity": "WARN", "code": "VIBRATION", "message": "Increasing vibration", "eventId": "gd-008" },
+    { "timestamp": "2026-01-01T08:06:05Z", "severity": "WARN", "code": "VIBRATION", "message": "Increasing vibration", "eventId": "gd-009" },
+    { "timestamp": "2026-01-01T08:06:15Z", "severity": "WARN", "code": "VIBRATION", "message": "Increasing vibration", "eventId": "gd-010" },
+    { "timestamp": "2026-01-01T08:06:25Z", "severity": "WARN", "code": "VIBRATION", "message": "Increasing vibration", "eventId": "gd-011" },
+    { "timestamp": "2026-01-01T08:06:45Z", "severity": "WARN", "code": "VIBRATION", "message": "Increasing vibration", "eventId": "gd-012" },
+    { "timestamp": "2026-01-01T08:07:00Z", "severity": "INFO", "code": "WINDOW_ADVANCED", "message": "Next window started", "eventId": "gd-013" },
+    { "timestamp": "2026-01-01T08:09:00Z", "severity": "ERROR", "code": "MOTOR_FAILURE", "message": "Motor failure", "eventId": "gd-014" }
+  ],
+  "groundTruth": {
+    "firstErrorAt": "2026-01-01T08:09:00Z",
+    "expectedDetectedAt": "2026-01-01T08:07:00Z",
+    "leadTimeSeconds": 120
+  }
+}
