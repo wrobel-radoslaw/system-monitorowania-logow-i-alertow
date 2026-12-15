@@ -31,7 +31,24 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     );
 });
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        // Minimal API can produce its own ProblemDetails before the endpoint
+        // runs (for example, when JSON binding fails). Keep those responses
+        // aligned with errors created by ApiProblem below.
+        var statusCode = context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode;
+        context.ProblemDetails.Extensions["code"] = statusCode switch
+        {
+            StatusCodes.Status400BadRequest => "BAD_REQUEST",
+            StatusCodes.Status404NotFound => "NOT_FOUND",
+            StatusCodes.Status409Conflict => "CONFLICT",
+            StatusCodes.Status503ServiceUnavailable => "SERVICE_UNAVAILABLE",
+            _ => "HTTP_ERROR"
+        };
+    };
+});
 
 builder.Services.AddOptions<EarlyWarningOptions>()
     .Bind(builder.Configuration.GetSection("EarlyWarning"))

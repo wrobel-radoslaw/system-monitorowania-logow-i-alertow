@@ -662,7 +662,7 @@ components:
           description: Stabilny kod błędu API
           enum: [BAD_REQUEST, NOT_FOUND, CONFLICT, SERVICE_UNAVAILABLE, HTTP_ERROR]
       example:
-        type: about:blank
+        type: https://www.rfc-editor.org/rfc/rfc9110.html#name-409-conflict
         title: Conflict
         status: 409
         detail: Status zdarzenia został wcześniej zmieniony.
@@ -672,30 +672,40 @@ components:
       type: object
       description: Epizod wykryty przez regułę wczesnego ostrzegania wraz z metrykami okien i zdarzeniami źródłowymi.
       example:
-        episodeId: ew-press-01-20261215T102000Z
+        episodeId: 7a5d9bb8-3d4c-4c0d-9cb8-8ebf70df2101
         machineId: press-01
         status: OPEN
-        startedAt: '2026-12-15T10:20:00Z'
-        detectedAt: '2026-12-15T10:20:00Z'
-        lastUpdatedAt: '2026-12-15T10:20:00Z'
+        startedAt: '2026-12-15T10:19:00Z'
+        detectedAt: '2026-12-15T10:21:00Z'
+        lastUpdatedAt: '2026-12-15T10:21:00Z'
         endedAt: null
         baselineWarnAverage: 0.4
         threshold: 1.5
-        currentWarnCount: 3
-        windowSeconds: 300
-        baselineWindowCount: 12
+        currentWarnCount: 2
+        windowSeconds: 60
+        baselineWindowCount: 5
         requiredConsecutiveWindows: 2
-        ruleVersion: v1
+        ruleVersion: '1.0'
         warningReason: WARN burst exceeded the configured threshold.
-        sourceEventIds: [evt-101, evt-102, evt-103]
+        sourceEventIds:
+          - 6b0f6f3a-d67f-43cd-8b2f-8aa9f0276eaa
+          - 8a0f4e62-b90c-433a-b14a-152a527d84f2
+          - c3c50c50-5144-4c49-a9a8-a00ec2817371
         windows:
-          - windowStart: '2026-12-15T10:15:00Z'
+          - windowStart: '2026-12-15T10:19:00Z'
             windowEnd: '2026-12-15T10:20:00Z'
-            warnCount: 3
-            eventIds: [evt-101, evt-102, evt-103]
+            warnCount: 1
+            eventIds:
+              - 6b0f6f3a-d67f-43cd-8b2f-8aa9f0276eaa
+          - windowStart: '2026-12-15T10:20:00Z'
+            windowEnd: '2026-12-15T10:21:00Z'
+            warnCount: 2
+            eventIds:
+              - 8a0f4e62-b90c-433a-b14a-152a527d84f2
+              - c3c50c50-5144-4c49-a9a8-a00ec2817371
       required: [episodeId, machineId, status, startedAt, detectedAt, lastUpdatedAt, currentWarnCount, windowSeconds, baselineWindowCount, requiredConsecutiveWindows, ruleVersion, warningReason, sourceEventIds, windows]
       properties:
-        episodeId: {type: string}
+        episodeId: {type: string, format: uuid}
         machineId: {type: string}
         status:
           type: string
@@ -763,7 +773,7 @@ components:
             errorMessage: AI provider timed out before returning a response.
       required: [episodeId, version, status, hypotheses, recommendedChecks, dataLimitations, createdAt]
       properties:
-        episodeId: {type: string}
+        episodeId: {type: string, format: uuid}
         version: {type: integer}
         status:
           type: string
