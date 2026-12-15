@@ -149,7 +149,7 @@ app.Use(async (context, next) =>
             context.Response.StatusCode =
                 StatusCodes.Status503ServiceUnavailable;
 
-            await Results.Problem(
+            await ApiProblem(
                 statusCode: StatusCodes.Status503ServiceUnavailable,
                 title: "Service Unavailable",
                 detail: "Baza danych jest niedostępna."
@@ -232,7 +232,7 @@ app.MapPost("/api/events", async (
         string.IsNullOrWhiteSpace(request.Code) ||
         string.IsNullOrWhiteSpace(request.Message))
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "Wszystkie wymagane pola muszą być uzupełnione."
@@ -243,7 +243,7 @@ app.MapPost("/api/events", async (
     if (request.EventId != null &&
         string.IsNullOrWhiteSpace(request.EventId))
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "eventId nie może być pusty."
@@ -253,7 +253,7 @@ app.MapPost("/api/events", async (
     // Walidacja severity
     if (!allowedSeverities.Contains(request.Severity))
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "Nieprawidłowe severity. Dozwolone wartości: INFO, WARN, ERROR, CRITICAL."
@@ -275,7 +275,7 @@ app.MapPost("/api/events", async (
 
     if (!hasTimezone || !validTimestamp)
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "Nieprawidłowy format timestamp. Oczekiwany ISO 8601 ze strefą czasową."
@@ -331,7 +331,7 @@ app.MapPost("/api/events", async (
         ex.InnerException is PostgresException postgresException &&
         postgresException.SqlState == PostgresErrorCodes.UniqueViolation)
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status409Conflict,
             title: "Conflict",
             detail: $"Zdarzenie o eventId '{eventId}' już istnieje."
@@ -382,7 +382,7 @@ app.MapGet("/api/events", async (
     // Walidacja paginacji
     if (page < 1)
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "Numer strony musi być większy od 0."
@@ -391,7 +391,7 @@ app.MapGet("/api/events", async (
 
     if (pageSize < 1 || pageSize > 100)
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "pageSize musi mieścić się w zakresie od 1 do 100."
@@ -402,7 +402,7 @@ app.MapGet("/api/events", async (
 
     if (skip > int.MaxValue)
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "Numer strony jest zbyt duży."
@@ -411,7 +411,7 @@ app.MapGet("/api/events", async (
     // Walidacja severity
     if (severity != null && !allowedSeverities.Contains(severity))
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "Nieprawidłowy severity."
@@ -421,7 +421,7 @@ app.MapGet("/api/events", async (
     // Walidacja status
     if (status != null && !allowedStatuses.Contains(status))
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "Nieprawidłowy status."
@@ -431,7 +431,7 @@ app.MapGet("/api/events", async (
     // Walidacja zakresu dat
     if (from.HasValue && to.HasValue && from.Value >= to.Value)
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status400BadRequest,
             title: "Bad Request",
             detail: "Data początkowa musi być wcześniejsza od końcowej."
@@ -525,7 +525,7 @@ app.MapGet("/api/events/{eventId}", async (
 
     if (foundEvent == null)
     {
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status404NotFound,
             title: "Not Found",
             detail: $"Nie znaleziono zdarzenia o eventId '{eventId}'."
@@ -555,7 +555,7 @@ app.MapPatch("/api/events/{eventId}/status", async (
     if (request.ExpectedStatus == null ||
         request.Status == null)
     {
-    return Results.Problem(
+    return ApiProblem(
         statusCode: StatusCodes.Status400BadRequest,
         title: "Bad Request",
         detail: "expectedStatus i status są wymagane."
@@ -566,7 +566,7 @@ app.MapPatch("/api/events/{eventId}/status", async (
 // Walidacja wartości enum
 if (!Enum.IsDefined(request.ExpectedStatus.Value))
 {
-    return Results.Problem(
+    return ApiProblem(
         statusCode: StatusCodes.Status400BadRequest,
         title: "Bad Request",
         detail: "Nieprawidłowy expectedStatus."
@@ -575,7 +575,7 @@ if (!Enum.IsDefined(request.ExpectedStatus.Value))
 
 if (!Enum.IsDefined(request.Status.Value))
 {
-    return Results.Problem(
+    return ApiProblem(
         statusCode: StatusCodes.Status400BadRequest,
         title: "Bad Request",
         detail: "Nieprawidłowy status."
@@ -595,7 +595,7 @@ bool isAllowedTransition =
 
 if (!isAllowedTransition)
 {
-    return Results.Problem(
+    return ApiProblem(
         statusCode: StatusCodes.Status409Conflict,
         title: "Conflict",
         detail: "Niedozwolone przejście między statusami."
@@ -629,14 +629,14 @@ string targetStatus = request.Status.Value.ToString();
 
         if (!exists)
         {
-            return Results.Problem(
+            return ApiProblem(
                 statusCode: StatusCodes.Status404NotFound,
                 title: "Not Found",
                 detail: "Nie znaleziono zdarzenia."
             );
         }
 
-        return Results.Problem(
+        return ApiProblem(
             statusCode: StatusCodes.Status409Conflict,
             title: "Conflict",
             detail: "Status zdarzenia został wcześniej zmieniony."
@@ -698,21 +698,26 @@ app.MapGet("/api/early-warnings", async (AppDbContext db, CancellationToken canc
     return Results.Ok(episodes.Select(ToEarlyWarningDto).ToList());
 })
     .WithTags("Early warnings")
-    .WithSummary("Pobiera wykryte epizody wczesnego ostrzegania");
+    .WithSummary("Pobiera wykryte epizody wczesnego ostrzegania")
+    .Produces<List<EarlyWarningDto>>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
 app.MapGet("/api/early-warnings/{episodeId}", async (string episodeId, AppDbContext db, CancellationToken cancellationToken) =>
 {
     var episode = await db.EarlyWarningEpisodes.AsNoTracking()
         .FirstOrDefaultAsync(e => e.EpisodeId == episodeId, cancellationToken);
-    return episode is null ? Results.NotFound() : Results.Ok(ToEarlyWarningDto(episode));
+    return episode is null ? ApiProblem(StatusCodes.Status404NotFound, "Not Found", $"Nie znaleziono epizodu '{episodeId}'.") : Results.Ok(ToEarlyWarningDto(episode));
 })
     .WithTags("Early warnings")
-    .WithSummary("Pobiera szczegóły epizodu");
+    .WithSummary("Pobiera szczegóły epizodu")
+    .Produces<EarlyWarningDto>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status404NotFound)
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
 app.MapGet("/api/early-warnings/{episodeId}/reports", async (string episodeId, AppDbContext db, CancellationToken cancellationToken) =>
 {
     if (!await db.EarlyWarningEpisodes.AnyAsync(e => e.EpisodeId == episodeId, cancellationToken))
-        return Results.NotFound();
+        return ApiProblem(StatusCodes.Status404NotFound, "Not Found", $"Nie znaleziono epizodu '{episodeId}'.");
     var reports = await db.EarlyWarningReports.AsNoTracking()
         .Where(r => r.EpisodeId == episodeId)
         .OrderBy(r => r.Version)
@@ -720,16 +725,33 @@ app.MapGet("/api/early-warnings/{episodeId}/reports", async (string episodeId, A
     return Results.Ok(reports.Select(EarlyWarningReportService.ToDto).ToList());
 })
     .WithTags("Early warnings")
-    .WithSummary("Pobiera historię wersji raportów epizodu");
+    .WithSummary("Pobiera historię wersji raportów epizodu")
+    .Produces<List<EarlyWarningReportDto>>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status404NotFound)
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
 app.MapGet("/api/early-warnings/{episodeId}/reports/{version:int}", async (string episodeId, int version, AppDbContext db, CancellationToken cancellationToken) =>
 {
     var report = await db.EarlyWarningReports.AsNoTracking()
         .FirstOrDefaultAsync(r => r.EpisodeId == episodeId && r.Version == version, cancellationToken);
-    return report is null ? Results.NotFound() : Results.Ok(EarlyWarningReportService.ToDto(report));
+    return report is null ? ApiProblem(StatusCodes.Status404NotFound, "Not Found", $"Nie znaleziono raportu wersji {version} dla epizodu '{episodeId}'.") : Results.Ok(EarlyWarningReportService.ToDto(report));
 })
     .WithTags("Early warnings")
-    .WithSummary("Pobiera wskazaną wersję raportu epizodu");
+    .WithSummary("Pobiera wskazaną wersję raportu epizodu")
+    .Produces<EarlyWarningReportDto>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status404NotFound)
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+static IResult ApiProblem(int statusCode, string title, string detail) => Results.Problem(
+    statusCode: statusCode, title: title, detail: detail,
+    extensions: new Dictionary<string, object?> { ["code"] = statusCode switch
+    {
+        StatusCodes.Status400BadRequest => "BAD_REQUEST",
+        StatusCodes.Status404NotFound => "NOT_FOUND",
+        StatusCodes.Status409Conflict => "CONFLICT",
+        StatusCodes.Status503ServiceUnavailable => "SERVICE_UNAVAILABLE",
+        _ => "HTTP_ERROR"
+    } });
 
 static EventDto ToEventDTO(Event e)
 {

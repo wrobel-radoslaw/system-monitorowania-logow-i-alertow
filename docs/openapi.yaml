@@ -18,6 +18,8 @@ tags:
     description: Zarządzanie zdarzeniami
   - name: Alerts
     description: Informacje o alertach
+  - name: Early warnings
+    description: Epizody wczesnego ostrzegania i asynchronicznie generowane raporty AI
 
 paths:
 
@@ -39,7 +41,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                $ref: '#/components/schemas/HealthDto'
 
   /api/events:
     post:
@@ -53,6 +55,12 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateEventRequest'
+            example:
+              machineId: press-01
+              timestamp: '2026-11-02T20:30:00Z'
+              severity: CRITICAL
+              code: PRESSURE_HIGH
+              message: Pressure exceeded threshold
       responses:
         '201':
           description: Zdarzenie zostało utworzone
@@ -65,22 +73,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EventDto'
+              example:
+                eventId: 6b0f6f3a-d67f-43cd-8b2f-8aa9f0276eaa
+                machineId: press-01
+                timestamp: '2026-11-02T20:30:00Z'
+                severity: CRITICAL
+                code: PRESSURE_HIGH
+                message: Pressure exceeded threshold
+                status: NEW
         '400':
           description: Nieprawidłowe dane wejściowe
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '409':
           description: Zdarzenie o podanym eventId już istnieje
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
           description: Baza danych jest niedostępna
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
 
@@ -154,13 +170,13 @@ paths:
         '400':
           description: Nieprawidłowe parametry filtrowania lub stronicowania
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
           description: Baza danych jest niedostępna
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
 
@@ -186,13 +202,13 @@ paths:
         '404':
           description: Zdarzenie nie istnieje
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
           description: Baza danych jest niedostępna
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
 
@@ -214,6 +230,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StatusChangeRequest'
+            example:
+              expectedStatus: NEW
+              status: ACKNOWLEDGED
       responses:
         '200':
           description: Status został zmieniony
@@ -221,28 +240,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EventDto'
+              example:
+                eventId: 6b0f6f3a-d67f-43cd-8b2f-8aa9f0276eaa
+                machineId: press-01
+                timestamp: '2026-11-02T20:30:00Z'
+                severity: CRITICAL
+                code: PRESSURE_HIGH
+                message: Pressure exceeded threshold
+                status: ACKNOWLEDGED
         '400':
           description: Nieprawidłowe dane lub niedozwolony status
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '404':
           description: Zdarzenie nie istnieje
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '409':
           description: Status zdarzenia zmienił się od czasu odczytu
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
           description: Baza danych jest niedostępna
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
 
@@ -264,11 +291,126 @@ paths:
         '503':
           description: Baza danych jest niedostępna
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
 
+  /api/early-warnings:
+    get:
+      tags: [Early warnings]
+      summary: Pobiera wykryte epizody wczesnego ostrzegania
+      description: Zwraca epizody od najnowszego. Pusta lista oznacza, że nie wykryto epizodów.
+      operationId: getEarlyWarnings
+      responses:
+        '200':
+          description: Epizody posortowane od najnowszego
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/EarlyWarningDto'}
+        '503':
+          description: Baza danych jest niedostępna
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+
+  /api/early-warnings/{episodeId}:
+    get:
+      tags: [Early warnings]
+      summary: Pobiera szczegóły epizodu
+      operationId: getEarlyWarningById
+      parameters:
+        - $ref: '#/components/parameters/EpisodeId'
+      responses:
+        '200':
+          description: Szczegóły epizodu
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EarlyWarningDto'}
+        '404':
+          description: Epizod nie istnieje
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+        '503':
+          description: Baza danych jest niedostępna
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+
+  /api/early-warnings/{episodeId}/reports:
+    get:
+      tags: [Early warnings]
+      summary: Pobiera historię wersji raportów epizodu
+      description: |-
+        Raporty są zwracane rosnąco po wersji. Statusy oznaczają: GENERATION_PENDING — oczekuje w kolejce,
+        GENERATING — trwa generowanie, READY — gotowy raport, GENERATION_FAILED — generowanie zakończyło się błędem,
+        UNAVAILABLE — dostawca AI nie jest skonfigurowany. Wyłącznie READY oznacza gotowy raport.
+        Przy błędzie treść raportu nie jest zapisywana; przy niedostępności dostawcy pól treści nie ma.
+      operationId: getEarlyWarningReports
+      parameters:
+        - $ref: '#/components/parameters/EpisodeId'
+      responses:
+        '200':
+          description: Historia raportów; pusta lista oznacza, że dla epizodu nie utworzono jeszcze wersji
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/EarlyWarningReportDto'}
+        '404':
+          description: Epizod nie istnieje
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+        '503':
+          description: Baza danych jest niedostępna
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+
+  /api/early-warnings/{episodeId}/reports/{version}:
+    get:
+      tags: [Early warnings]
+      summary: Pobiera wskazaną wersję raportu epizodu
+      description: |-
+        Zwraca wersję również podczas generowania lub po jego niepowodzeniu. Statusy GENERATION_PENDING i GENERATING
+        oznaczają pracę w toku, READY oznacza gotowy raport, GENERATION_FAILED — błąd generowania,
+        a UNAVAILABLE — brak konfiguracji dostawcy AI. Tylko READY zawiera gotowy raport.
+        Przy GENERATION_FAILED szczegóły są w errorMessage; przy UNAVAILABLE raport nie zawiera treści.
+      operationId: getEarlyWarningReportVersion
+      parameters:
+        - $ref: '#/components/parameters/EpisodeId'
+        - name: version
+          in: path
+          required: true
+          schema: {type: integer, format: int32}
+      responses:
+        '200':
+          description: Wersja raportu wraz z aktualnym statusem generowania
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EarlyWarningReportDto'}
+        '404':
+          description: Epizod lub wersja raportu nie istnieje
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+        '503':
+          description: Baza danych jest niedostępna
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+
 components:
+
+  parameters:
+    EpisodeId:
+      name: episodeId
+      in: path
+      required: true
+      schema: {type: string}
 
   schemas:
 
@@ -407,6 +549,7 @@ components:
         - severity
         - triggeredAt
         - deliveryStatus
+        - attempts
       properties:
         alertId:
           type: string
@@ -425,6 +568,29 @@ components:
           format: date-time
         deliveryStatus:
           $ref: '#/components/schemas/AlertDeliveryStatus'
+        attempts:
+          type: integer
+          minimum: 0
+        lastHttpStatus:
+          type: [integer, 'null']
+        nextAttemptAt:
+          type: [string, 'null']
+          format: date-time
+        claimedUntil:
+          type: [string, 'null']
+          format: date-time
+      example:
+        alertId: a49e2c89-7225-4bab-b18a-28bd4ea45d0e
+        eventId: 6b0f6f3a-d67f-43cd-8b2f-8aa9f0276eaa
+        machineId: press-01
+        ruleName: ERROR_CRITICAL
+        severity: CRITICAL
+        triggeredAt: '2026-11-02T20:30:01Z'
+        deliveryStatus: PENDING
+        attempts: 0
+        lastHttpStatus: null
+        nextAttemptAt: null
+        claimedUntil: null
 
     WebhookPayload:
       type: object
@@ -476,6 +642,7 @@ components:
 
     ProblemDetails:
       type: object
+      required: [type, title, status, detail, code]
       properties:
         type:
           type: string
@@ -490,3 +657,133 @@ components:
         instance:
           type: string
           format: uri-reference
+        code:
+          type: string
+          description: Stabilny kod błędu API
+          enum: [BAD_REQUEST, NOT_FOUND, CONFLICT, SERVICE_UNAVAILABLE, HTTP_ERROR]
+      example:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: Status zdarzenia został wcześniej zmieniony.
+        code: CONFLICT
+
+    EarlyWarningDto:
+      type: object
+      description: Epizod wykryty przez regułę wczesnego ostrzegania wraz z metrykami okien i zdarzeniami źródłowymi.
+      example:
+        episodeId: ew-press-01-20261215T102000Z
+        machineId: press-01
+        status: OPEN
+        startedAt: '2026-12-15T10:20:00Z'
+        detectedAt: '2026-12-15T10:20:00Z'
+        lastUpdatedAt: '2026-12-15T10:20:00Z'
+        endedAt: null
+        baselineWarnAverage: 0.4
+        threshold: 1.5
+        currentWarnCount: 3
+        windowSeconds: 300
+        baselineWindowCount: 12
+        requiredConsecutiveWindows: 2
+        ruleVersion: v1
+        warningReason: WARN burst exceeded the configured threshold.
+        sourceEventIds: [evt-101, evt-102, evt-103]
+        windows:
+          - windowStart: '2026-12-15T10:15:00Z'
+            windowEnd: '2026-12-15T10:20:00Z'
+            warnCount: 3
+            eventIds: [evt-101, evt-102, evt-103]
+      required: [episodeId, machineId, status, startedAt, detectedAt, lastUpdatedAt, currentWarnCount, windowSeconds, baselineWindowCount, requiredConsecutiveWindows, ruleVersion, warningReason, sourceEventIds, windows]
+      properties:
+        episodeId: {type: string}
+        machineId: {type: string}
+        status:
+          type: string
+          enum: [OPEN, CLOSED, INSUFFICIENT_DATA]
+          description: INSUFFICIENT_DATA oznacza ocenę niepotwierdzoną z powodu niewystarczającej historii bazowej.
+        startedAt: {type: string, format: date-time}
+        detectedAt: {type: string, format: date-time}
+        lastUpdatedAt: {type: string, format: date-time}
+        endedAt: {type: [string, 'null'], format: date-time}
+        baselineWarnAverage: {type: [number, 'null']}
+        threshold: {type: [number, 'null']}
+        currentWarnCount: {type: integer}
+        windowSeconds: {type: integer}
+        baselineWindowCount: {type: integer}
+        requiredConsecutiveWindows: {type: integer}
+        ruleVersion: {type: string}
+        warningReason: {type: string}
+        sourceEventIds: {type: array, items: {type: string}}
+        windows:
+          type: array
+          items: {$ref: '#/components/schemas/EarlyWarningWindowDto'}
+
+    EarlyWarningWindowDto:
+      type: object
+      required: [windowStart, windowEnd, warnCount, eventIds]
+      properties:
+        windowStart: {type: string, format: date-time}
+        windowEnd: {type: string, format: date-time}
+        warnCount: {type: integer}
+        eventIds: {type: array, items: {type: string}}
+
+    EarlyWarningReportDto:
+      type: object
+      description: Wersjonowany raport AI. Treść jest gotowa wyłącznie przy statusie READY.
+      examples:
+        -
+            episodeId: ew-press-01-20261215T102000Z
+            version: 1
+            status: READY
+            summary: Wzrost liczby ostrzeżeń wskazuje na możliwą niestabilność procesu.
+            hypotheses: [Niestabilność ciśnienia w układzie]
+            recommendedChecks: [Sprawdź trend ciśnienia i zawór regulacyjny]
+            dataLimitations: []
+            createdAt: '2026-12-15T10:20:01Z'
+            errorMessage: null
+        -
+            episodeId: ew-press-01-20261215T102000Z
+            version: 1
+            status: GENERATING
+            summary: null
+            hypotheses: []
+            recommendedChecks: []
+            dataLimitations: []
+            createdAt: '2026-12-15T10:20:01Z'
+            errorMessage: null
+        -
+            episodeId: ew-press-01-20261215T102000Z
+            version: 1
+            status: GENERATION_FAILED
+            summary: null
+            hypotheses: []
+            recommendedChecks: []
+            dataLimitations: []
+            createdAt: '2026-12-15T10:20:01Z'
+            errorMessage: AI provider timed out before returning a response.
+      required: [episodeId, version, status, hypotheses, recommendedChecks, dataLimitations, createdAt]
+      properties:
+        episodeId: {type: string}
+        version: {type: integer}
+        status:
+          type: string
+          enum: [GENERATION_PENDING, GENERATING, READY, GENERATION_FAILED, UNAVAILABLE]
+        summary:
+          type: [string, 'null']
+          description: Podsumowanie tylko po poprawnym wygenerowaniu; null dla błędu, brak konfiguracji lub generowania w toku.
+        hypotheses:
+          type: array
+          description: Hipotezy zwrócone w gotowym raporcie; pusta lista przed zakończeniem generowania lub po błędzie.
+          items: {type: string}
+        recommendedChecks:
+          type: array
+          description: Zalecane kontrole zwrócone w gotowym raporcie.
+          items: {type: string}
+        dataLimitations:
+          type: array
+          description: Ograniczenia danych uwzględnione w gotowym raporcie.
+          items: {type: string}
+        createdAt: {type: string, format: date-time}
+        errorMessage:
+          type: [string, 'null']
+          description: Szczegóły błędu przy GENERATION_FAILED; null w pozostałych stanach.
