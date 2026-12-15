@@ -13,7 +13,6 @@ export function createTestQueryClient() {
   });
 }
 
-/** Render a single component inside QueryClientProvider + MemoryRouter. */
 export function renderWithProviders(ui: ReactElement, { route = '/' }: { route?: string } = {}) {
   const queryClient = createTestQueryClient();
   return {
@@ -27,7 +26,6 @@ export function renderWithProviders(ui: ReactElement, { route = '/' }: { route?:
   };
 }
 
-/** Render a route tree with a data router (redirects, nested routes, navigation). */
 export function renderRoutes(routes: RouteObject[], initialEntries: string[] = ['/']) {
   const queryClient = createTestQueryClient();
   const router = createMemoryRouter(routes, { initialEntries });

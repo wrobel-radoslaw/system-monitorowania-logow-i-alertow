@@ -11,7 +11,6 @@ export default defineConfig({
     },
   },
   server: {
-    // The backend has no CORS setup, so the dev server forwards API calls to it.
     proxy: {
       '/api': 'http://localhost:5136',
     },

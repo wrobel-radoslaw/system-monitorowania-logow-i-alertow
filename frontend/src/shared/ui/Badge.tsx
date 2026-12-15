@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 
-export type BadgeTone = 'critical' | 'danger' | 'warn' | 'info' | 'success';
+export type BadgeTone = 'critical' | 'danger' | 'warn' | 'info' | 'success' | 'neutral';
 
 const toneClass: Record<BadgeTone, string> = {
-  /** Filled, so it stands apart from the outlined `danger` badge. */
   critical: 'border-danger bg-danger text-bg',
   danger: 'border-current text-danger',
   warn: 'border-current text-warn',
   info: 'border-current text-info',
   success: 'border-current text-success',
+  neutral: 'border-current text-muted',
 };
 
 type BadgeProps = {

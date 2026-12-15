@@ -1,4 +1,3 @@
-// Fake data for designing the AI Analysis tabs. There is no AI backend yet (planned for M3, F-09).
 import type { BadgeTone } from '@/shared/ui/Badge';
 
 export type FakeSummary = {

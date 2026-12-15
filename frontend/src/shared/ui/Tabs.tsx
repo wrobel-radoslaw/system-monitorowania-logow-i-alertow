@@ -11,11 +11,9 @@ type TabsProps = {
   items: TabItem[];
 };
 
-/** Horizontal route tabs. Each tab is a NavLink, so the active one gets aria-current="page". */
 export function Tabs({ label, items }: TabsProps) {
   return (
     <nav aria-label={label} className="mb-7 border-b border-border">
-      {/* Below 1024px the tabs stay on one line and scroll sideways instead of wrapping. */}
       <ul className="flex gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible">
         {items.map((item) => (
           <li key={item.to} className="shrink-0">

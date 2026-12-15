@@ -21,7 +21,6 @@ function exchange(question: string): Message[] {
 }
 
 export function AssistantPage() {
-  // Root Cause's "Ask Assistant" passes a question to answer on arrival.
   const location = useLocation();
   const initialQuestion = (location.state as { question?: string } | null)?.question;
 

@@ -11,7 +11,6 @@ type TopBarProps = {
   menuButtonRef: Ref<HTMLButtonElement>;
 };
 
-/** Header for tablet and phone: menu button, app name, ingest state and theme toggle. */
 export function TopBar({ menuOpen, onOpenMenu, menuButtonRef }: TopBarProps) {
   const status = useIngestStatus();
 

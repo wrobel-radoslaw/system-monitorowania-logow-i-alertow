@@ -193,7 +193,7 @@ Build screens from these; don't copy raw class strings between pages.
 | button / primary button / link styled as button     | `shared/ui/Button` (`variant="primary"`), `LinkButton`                  |
 | 40×40 icon button (theme, menu, close)              | `shared/ui/IconButton`                                                  |
 | filter / range pill, labelled pill row              | `shared/ui/Pill`, `shared/ui/PillGroup`                                 |
-| severity / health badge                             | `shared/ui/Badge`, `features/logs/components/SeverityBadge`             |
+| severity / health badge                             | `shared/ui/Badge`, `features/events/components/SeverityBadge`           |
 | score / share bar                                   | `shared/ui/ProgressBar`                                                 |
 | search field                                        | `shared/ui/Input`                                                       |
 | table with scroll box, header row, hover rows       | `shared/ui/Table`, `TableRow`, `tableCell`                              |

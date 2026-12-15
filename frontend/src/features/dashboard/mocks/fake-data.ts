@@ -1,5 +1,3 @@
-// Fake data for designing the Dashboard. The API has no aggregates yet, so nothing here is real.
-
 export type RangeId = '1h' | '24h' | '7d';
 
 export type DashboardData = {
@@ -105,3 +103,24 @@ export const dashboardData: Record<RangeId, DashboardData> = {
     ],
   },
 };
+
+export const recentAlerts: {
+  id: number;
+  severity: 'Critical' | 'Warning';
+  title: string;
+  time: string;
+}[] = [
+  {
+    id: 1,
+    severity: 'Critical',
+    title: 'payments: 5xx rate above 5% for 10 min',
+    time: '12 min ago',
+  },
+  { id: 2, severity: 'Warning', title: 'db-primary: connection pool at 96%', time: '18 min ago' },
+  {
+    id: 3,
+    severity: 'Warning',
+    title: 'worker-queue: backlog over 5,000 jobs',
+    time: '41 min ago',
+  },
+];

@@ -24,7 +24,6 @@ describe('AnomaliesPage', () => {
     renderRoutes(aiRoutes, ['/ai/anomalies']);
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    // The AI tabs are list items too; cards are the ones with an Investigate link.
     const cards = screen
       .getAllByRole('listitem')
       .filter((item) => within(item).queryByRole('link', { name: /^Investigate/ }));

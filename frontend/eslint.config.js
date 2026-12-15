@@ -7,18 +7,10 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// Every folder in src/features is a vertical slice.
 const features = readdirSync(new URL('./src/features', import.meta.url), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
-/**
- * Slice boundaries (paths are resolved, so both `@/...` and relative imports are checked):
- * 1. A slice must not import from another slice.
- * 2. Outside a slice, only its public API (`index.ts`) may be imported.
- *    Exception: shared/test may import each slice's `mocks/handlers.ts` for the MSW server.
- * 3. shared/lib and shared/ui must not import from slices or from app.
- */
 const sliceZones = features.flatMap((name) => [
   {
     target: `./src/features/${name}`,
@@ -74,7 +66,6 @@ export default tseslint.config(
     },
   },
   {
-    // Route modules and test helpers export non-components by design.
     files: ['src/**/routes.tsx', 'src/app/router.tsx', 'src/shared/test/**', '**/*.test.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },

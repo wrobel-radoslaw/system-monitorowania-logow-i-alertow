@@ -22,7 +22,6 @@ function InvestigateButton({ anomaly }: { anomaly: Anomaly }) {
   );
 }
 
-/** Phones get one card per anomaly instead of a table that would scroll sideways. */
 function AnomalyCards() {
   return (
     <ul className="flex flex-col gap-2.5">

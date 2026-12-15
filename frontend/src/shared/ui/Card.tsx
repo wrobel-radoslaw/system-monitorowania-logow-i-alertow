@@ -4,17 +4,13 @@ type Variant = 'default' | 'accent' | 'notice';
 
 const variantClass: Record<Variant, string> = {
   default: 'border-border bg-surface',
-  /** Draws the eye to one card, e.g. the probable cause. */
   accent: 'border-accent bg-surface',
-  /** A confirmation or info banner. */
   notice: 'border-accent bg-accent-soft',
 };
 
 type CardProps = HTMLAttributes<HTMLDivElement> & {
   variant?: Variant;
-  /** The border lightens on hover. */
   hoverable?: boolean;
-  /** No padding, for content that runs to the edges such as a table. */
   flush?: boolean;
 };
 

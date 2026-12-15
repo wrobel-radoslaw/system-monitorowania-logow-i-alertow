@@ -4,8 +4,6 @@ export type Theme = 'dark' | 'light';
 
 const STORAGE_KEY = 'theme';
 
-// The theme lives on <html data-theme>. index.html sets it before first paint (saved choice,
-// otherwise dark). Every toggle on screen reads this one value, so two toggles never disagree.
 const listeners = new Set<() => void>();
 
 function readTheme(): Theme {
@@ -19,17 +17,22 @@ function subscribe(listener: () => void) {
   };
 }
 
+function saveTheme(theme: Theme): boolean {
+  try {
+    localStorage.setItem(STORAGE_KEY, theme);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function useTheme() {
   const theme = useSyncExternalStore(subscribe, readTheme, (): Theme => 'dark');
 
   const toggleTheme = useCallback(() => {
     const next: Theme = readTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Storage can be unavailable (private mode); the theme still applies for this visit.
-    }
+    saveTheme(next);
     listeners.forEach((listener) => listener());
   }, []);
 

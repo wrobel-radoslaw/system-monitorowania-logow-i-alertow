@@ -3,9 +3,7 @@ import { Card } from './Card';
 
 type EmptyStateProps = {
   message?: string;
-  /** Optional next step, e.g. "Try a wider time range". Turns the line into a card. */
   hint?: string;
-  /** Optional button, e.g. "Clear filters". Turns the line into a card. */
   action?: ReactNode;
 };
 
