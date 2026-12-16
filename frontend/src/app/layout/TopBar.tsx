@@ -15,7 +15,7 @@ export function TopBar({ menuOpen, onOpenMenu, menuButtonRef }: TopBarProps) {
   const status = useIngestStatus();
 
   return (
-    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 print:hidden">
       <div className="flex items-center gap-3">
         <IconButton
           ref={menuButtonRef}

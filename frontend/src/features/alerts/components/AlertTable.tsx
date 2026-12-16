@@ -1,11 +1,10 @@
 import { formatTimestamp } from '@/shared/lib/format';
 import { useDevice } from '@/shared/lib/useDevice';
+import { DeliveryStatusBadge } from '@/shared/ui/DeliveryStatusBadge';
 import { SeverityBadge } from '@/shared/ui/SeverityBadge';
 import { Table, TableRow, tableCell } from '@/shared/ui/Table';
 import type { AlertDto } from '../types';
-import { DeliveryStatusBadge } from './DeliveryStatusBadge';
 
-const headers = ['Triggered', 'Event', 'Machine', 'Severity', 'Rule', 'Delivery'];
 const cell = `${tableCell} py-[11px]`;
 const monoCell = `${cell} truncate font-mono text-[13px]`;
 
@@ -39,28 +38,45 @@ export function AlertTable({ alerts }: { alerts: AlertDto[] }) {
   const device = useDevice();
   if (device === 'mobile') return <AlertCards alerts={alerts} />;
 
+  const showEvent = device === 'desktop';
+  const headers = [
+    'Triggered',
+    ...(showEvent ? ['Event'] : []),
+    'Machine',
+    'Severity',
+    'Rule',
+    'Delivery',
+  ];
+
   return (
     <Table
       headers={headers}
-      minWidth="min-w-[900px]"
+      minWidth={showEvent ? 'min-w-[860px]' : 'min-w-[620px]'}
       className="table-fixed"
       columns={
         <colgroup>
           <col className="w-[190px]" />
-          <col />
-          <col className="w-[140px]" />
-          <col className="w-[110px]" />
-          <col className="w-[150px]" />
+          {showEvent && <col />}
+          <col className="w-[130px]" />
+          <col className="w-[100px]" />
+          <col className={showEvent ? 'w-[150px]' : undefined} />
           <col className="w-[120px]" />
         </colgroup>
       }
     >
       {alerts.map((alert) => (
         <TableRow key={alert.alertId}>
-          <td className={`${cell} text-[13px] text-muted`}>{formatTimestamp(alert.triggeredAt)}</td>
-          <td title={alert.eventId} className={monoCell}>
-            {alert.eventId}
+          <td
+            title={formatTimestamp(alert.triggeredAt)}
+            className={`${cell} truncate text-[13px] text-muted`}
+          >
+            {formatTimestamp(alert.triggeredAt)}
           </td>
+          {showEvent && (
+            <td title={alert.eventId} className={monoCell}>
+              {alert.eventId}
+            </td>
+          )}
           <td title={alert.machineId} className={monoCell}>
             {alert.machineId}
           </td>

@@ -66,12 +66,12 @@ describe('EventsPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
 
     expect(await screen.findByText(/Showing 10 of 23 entries/)).toHaveTextContent(
-      'auto-refresh every 5 s',
+      'auto-refresh every 7 s',
     );
     expect(dataRows()).toHaveLength(10);
 
     const firstRow = within(dataRows()[0]);
-    expect(firstRow.getByText('ERROR')).toBeInTheDocument();
+    expect(firstRow.getByText('Error')).toBeInTheDocument();
     expect(firstRow.getByText('press-01')).toBeInTheDocument();
     expect(firstRow.getByRole('link', { name: 'Message 1' })).toHaveAttribute(
       'href',
@@ -90,7 +90,7 @@ describe('EventsPage', () => {
     const first = screen.getAllByRole('link')[0];
     expect(first).toHaveAttribute('href', '/events/evt-1');
     expect(within(first).getByText('Message 1')).toBeInTheDocument();
-    expect(within(first).getByText('ERROR')).toBeInTheDocument();
+    expect(within(first).getByText('Error')).toBeInTheDocument();
   });
 
   it('sends the chosen level to the API and shows only matching events', async () => {
@@ -98,14 +98,14 @@ describe('EventsPage', () => {
     const { user } = renderEvents();
     await screen.findByText(/of 23 entries/);
 
-    await user.click(screen.getByRole('button', { name: 'Errors' }));
+    await user.click(screen.getByRole('button', { name: 'Error' }));
 
     const expected = events.filter((event) => event.severity === 'ERROR').length;
     await screen.findByText(new RegExp(`of ${expected} entries`));
     expect(searches.at(-1)?.get('severity')).toBe('ERROR');
-    expect(screen.getByRole('button', { name: 'Errors' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Error' })).toHaveAttribute('aria-pressed', 'true');
     for (const row of dataRows()) {
-      expect(within(row).getByText('ERROR')).toBeInTheDocument();
+      expect(within(row).getByText('Error')).toBeInTheDocument();
     }
   });
 
@@ -224,14 +224,13 @@ describe('EventsPage', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('can get back from a page past the last one', async () => {
+  it('falls back to the last page when the requested page is past it', async () => {
     stubEventList();
-    const { user } = renderEvents('/events?page=99');
-    await screen.findByText('No events match these filters');
+    const { router } = renderEvents('/events?severity=INFO&page=99');
 
-    await user.click(screen.getByRole('button', { name: 'Previous' }));
-
-    await screen.findByText('Page 3 of 3');
+    await screen.findByText('Page 1 of 1');
+    expect(router.state.location.search).toBe('?severity=INFO&page=1');
+    expect(await screen.findAllByRole('row')).toHaveLength(7);
   });
 
   it('explains a rejected date range', async () => {

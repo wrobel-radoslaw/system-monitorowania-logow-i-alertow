@@ -1,12 +1,7 @@
-import { Badge, type BadgeTone } from './Badge';
-
-const severityTone: Record<string, BadgeTone> = {
-  INFO: 'info',
-  WARN: 'warn',
-  ERROR: 'danger',
-  CRITICAL: 'critical',
-};
+import { Badge } from './Badge';
+import { metaFor, severityMeta } from './status-meta';
 
 export function SeverityBadge({ severity }: { severity: string }) {
-  return <Badge tone={severityTone[severity] ?? 'neutral'}>{severity}</Badge>;
+  const { label, tone } = metaFor(severityMeta, severity);
+  return <Badge tone={tone}>{label}</Badge>;
 }

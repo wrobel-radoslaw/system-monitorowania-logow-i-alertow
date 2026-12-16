@@ -1,6 +1,7 @@
 import { EVENT_STATUSES, MACHINE_IDS } from '../types';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
+import { eventStatusMeta, labelFor } from '@/shared/ui/status-meta';
 import type { FilterValues } from '../filters';
 
 type SelectFilterProps = {
@@ -8,10 +9,18 @@ type SelectFilterProps = {
   allLabel: string;
   value: string;
   options: readonly string[];
+  optionLabel?: (option: string) => string;
   onChange: (value: string) => void;
 };
 
-function SelectFilter({ label, allLabel, value, options, onChange }: SelectFilterProps) {
+function SelectFilter({
+  label,
+  allLabel,
+  value,
+  options,
+  optionLabel = (option) => option,
+  onChange,
+}: SelectFilterProps) {
   return (
     <label className="flex flex-col gap-1 text-sm text-muted">
       {label}
@@ -23,7 +32,7 @@ function SelectFilter({ label, allLabel, value, options, onChange }: SelectFilte
         <option value="">{allLabel}</option>
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {optionLabel(option)}
           </option>
         ))}
       </select>
@@ -75,6 +84,7 @@ export function EventFilters({ filters, onChange, onClear }: EventFiltersProps) 
         allLabel="All statuses"
         value={filters.status}
         options={EVENT_STATUSES}
+        optionLabel={(option) => labelFor(eventStatusMeta, option)}
         onChange={(value) => onChange('status', value)}
       />
       <DateFilter label="From" value={filters.from} onChange={(value) => onChange('from', value)} />

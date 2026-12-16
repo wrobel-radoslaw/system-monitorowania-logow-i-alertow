@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 
 export type BadgeTone = 'critical' | 'danger' | 'warn' | 'info' | 'success' | 'neutral';
 
@@ -13,14 +14,16 @@ const toneClass: Record<BadgeTone, string> = {
 
 type BadgeProps = {
   tone: BadgeTone;
+  icon?: LucideIcon;
   children: ReactNode;
 };
 
-export function Badge({ tone, children }: BadgeProps) {
+export function Badge({ tone, icon: Icon, children }: BadgeProps) {
   return (
     <span
-      className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${toneClass[tone]}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${toneClass[tone]}`}
     >
+      {Icon && <Icon aria-hidden="true" className="size-3.5 shrink-0" />}
       {children}
     </span>
   );

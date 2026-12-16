@@ -171,12 +171,10 @@ Implemented in `app/layout/AppLayout.tsx`; `shared/lib/useDevice.ts` picks the l
   - **Top bar**: menu button (40×40 icon button, `aria-expanded`), "Log Monitor" 18px bold,
     "Live" dot, theme toggle. `border-bottom: 1px solid var(--border)`.
   - **Drawer**: slides in from the left, 300px (max 85%), `transform .28s cubic-bezier(.2,.8,.2,1)`,
-    scrim `rgba(0,0,0,.55)`. Sections "Monitoring" (main nav) and "Workspace" (Data sources, Alert
-    rules, Settings, Help: disabled until those pages exist), footer card "Production · Ingest live"
+    scrim `rgba(0,0,0,.55)`. Section "Monitoring" (main nav), footer card "Production · Ingest live"
     with the theme toggle. Closes on link click, scrim click, close button and Esc.
 - **Tablet only**: horizontal main nav under the top bar, same underline tabs as the AI tabs.
-- **Mobile only**: bottom nav, 5 items (20px icon + 12px label, ≥56px tall, short label "AI"),
-  active label underlined. Content padding 20/16/24; page title 24px; cards padding 16px;
+- **Mobile only**: no bottom nav, navigation is through the drawer. Content padding 20/16/24; page title 24px; cards padding 16px;
   KPIs 2 columns; two-column grids collapse to one; AI tabs don't wrap, they scroll;
   chat bubbles max 88%.
   Logs and Anomalies render **cards instead of tables** (level + time, service, mono message /
@@ -186,23 +184,23 @@ Implemented in `app/layout/AppLayout.tsx`; `shared/lib/useDevice.ts` picks the l
 
 Build screens from these; don't copy raw class strings between pages.
 
-| Design element                                      | Component                                                               |
-| --------------------------------------------------- | ----------------------------------------------------------------------- |
-| card, hover card, accent card, confirmation banner  | `shared/ui/Card` (`hoverable`, `flush`, `variant="accent" \| "notice"`) |
-| card section heading (17px bold)                    | `shared/ui/CardTitle`                                                   |
-| button / primary button / link styled as button     | `shared/ui/Button` (`variant="primary"`), `LinkButton`                  |
-| 40×40 icon button (theme, menu, close)              | `shared/ui/IconButton`                                                  |
-| filter / range pill, labelled pill row              | `shared/ui/Pill`, `shared/ui/PillGroup`                                 |
-| severity / health badge                             | `shared/ui/Badge`, `features/events/components/SeverityBadge`           |
-| score / share bar                                   | `shared/ui/ProgressBar`                                                 |
-| search field                                        | `shared/ui/Input`                                                       |
-| table with scroll box, header row, hover rows       | `shared/ui/Table`, `TableRow`, `tableCell`                              |
-| underlined active label (sidebar, tabs, bottom nav) | `shared/ui/UnderlineLabel`                                              |
-| route tabs (AI Analysis)                            | `shared/ui/Tabs`                                                        |
-| page title + subtitle + actions                     | `shared/ui/PageHeader`                                                  |
-| status dot + text ("Ingest live")                   | `shared/ui/StatusDot`                                                   |
-| loading / error / empty                             | `shared/ui/Loading`, `ErrorState`, `EmptyState`                         |
-| sidebar, top bar, drawer, tablet nav, bottom nav    | `app/layout/Sidebar`, `TopBar`, `Drawer`, `MainNav` (`variant`)         |
+| Design element                                     | Component                                                               |
+| -------------------------------------------------- | ----------------------------------------------------------------------- |
+| card, hover card, accent card, confirmation banner | `shared/ui/Card` (`hoverable`, `flush`, `variant="accent" \| "notice"`) |
+| card section heading (17px bold)                   | `shared/ui/CardTitle`                                                   |
+| button / primary button / link styled as button    | `shared/ui/Button` (`variant="primary"`), `LinkButton`                  |
+| 40×40 icon button (theme, menu, close)             | `shared/ui/IconButton`                                                  |
+| filter / range pill, labelled pill row             | `shared/ui/Pill`, `shared/ui/PillGroup`                                 |
+| severity / health badge                            | `shared/ui/Badge`, `features/events/components/SeverityBadge`           |
+| score / share bar                                  | `shared/ui/ProgressBar`                                                 |
+| search field                                       | `shared/ui/Input`                                                       |
+| table with scroll box, header row, hover rows      | `shared/ui/Table`, `TableRow`, `tableCell`                              |
+| underlined active label (sidebar, tabs)            | `shared/ui/UnderlineLabel`                                              |
+| route tabs (AI Analysis)                           | `shared/ui/Tabs`                                                        |
+| page title + subtitle + actions                    | `shared/ui/PageHeader`                                                  |
+| status dot + text ("Ingest live")                  | `shared/ui/StatusDot`                                                   |
+| loading / error / empty                            | `shared/ui/Loading`, `ErrorState`, `EmptyState`                         |
+| sidebar, top bar, drawer, tablet nav               | `app/layout/Sidebar`, `TopBar`, `Drawer`, `MainNav` (`variant`)         |
 
 Kept inside their one feature (single use): KPI tile and errors chart (Dashboard), timeline
 (Root Cause), chat bubbles and suggestion chips (Assistant).

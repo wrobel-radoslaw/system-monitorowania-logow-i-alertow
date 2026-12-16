@@ -1,4 +1,5 @@
-import { Button } from '@/shared/ui/Button';
+import { POLL_INTERVAL_MS } from '@/shared/lib/usePolling';
+import { Button } from './Button';
 
 type PaginationProps = {
   page: number;
@@ -18,7 +19,8 @@ export function Pagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
       <p>
-        Showing {shownCount} of {totalCount} entries · auto-refresh every 5 s
+        Showing {shownCount} of {totalCount} entries · auto-refresh every {POLL_INTERVAL_MS / 1000}{' '}
+        s
       </p>
       <nav aria-label="Pagination" className="flex items-center gap-3">
         <Button disabled={page <= 1} onClick={() => onPageChange(Math.min(page - 1, totalPages))}>

@@ -34,13 +34,12 @@ describe('AppLayout', () => {
     );
   });
 
-  it('shows a bottom nav with short labels on mobile', () => {
+  it('shows no bottom nav on mobile, only the menu button', () => {
     mockViewport('mobile');
     renderRoutes(routes, ['/ai/summaries']);
 
-    const main = screen.getByRole('navigation', { name: 'Main' });
-    expect(labels(main)).toEqual(['Dashboard', 'Events', 'Alerts', 'Reports', 'AI']);
-    expect(within(main).getByRole('link', { name: 'AI' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();
   });
 
   it('opens the drawer, navigates from it and closes it', async () => {
