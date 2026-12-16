@@ -58,7 +58,7 @@ describe('AlertsPage', () => {
     expect(row.getByText(pending.eventId)).toBeInTheDocument();
     expect(row.queryByRole('link')).not.toBeInTheDocument();
     expect(row.getByText(pending.machineId)).toBeInTheDocument();
-    expect(row.getByText('ERROR')).toBeInTheDocument();
+    expect(row.getByText('Error')).toBeInTheDocument();
     expect(row.getByText('ERROR_CRITICAL')).toBeInTheDocument();
     expect(row.getByText('Pending')).toBeInTheDocument();
     expect(screen.getByText(/· 2 total/)).toBeInTheDocument();

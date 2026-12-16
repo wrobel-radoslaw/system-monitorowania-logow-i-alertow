@@ -1,6 +1,5 @@
 import { ApiError } from '@/shared/lib/api-client';
 import { Button } from '@/shared/ui/Button';
-import { ErrorState } from '@/shared/ui/ErrorState';
 import { Spinner } from '@/shared/ui/Spinner';
 import { useEditEventStatus } from '../hooks/useEditEventStatus';
 import type { EventDto, EventStatus } from '../types';
@@ -16,28 +15,41 @@ const actionsFor: Record<EventStatus, Action[]> = {
   RESOLVED: [],
 };
 
+const SAVE_FAILED_MESSAGE = "Couldn't save the status change. Check your connection and try again.";
+const CONFLICT_MESSAGE =
+  "The event's status was changed in the meantime. The current status is shown above. Choose an action again if needed.";
+const CONFLICT_REFRESH_FAILED_MESSAGE =
+  "The event's status was changed in the meantime, and the current status couldn't be loaded. Showing the last saved status. Reload the page to try again.";
+
 const messageFor: Partial<Record<number, string>> = {
   400: 'This status change is not allowed.',
   404: 'This event no longer exists.',
-  409: "The event's status was changed by someone else. Refresh to see the current state.",
 };
 
-function StatusError({ error }: { error: Error }) {
-  const message = error instanceof ApiError ? messageFor[error.status] : undefined;
-  if (!message) return <ErrorState error={error} />;
-  return (
-    <p role="alert" className="text-danger">
-      {message}
-    </p>
-  );
+function statusErrorMessage(error: Error, refreshFailed: boolean) {
+  if (!(error instanceof ApiError)) return SAVE_FAILED_MESSAGE;
+  if (error.status === 409)
+    return refreshFailed ? CONFLICT_REFRESH_FAILED_MESSAGE : CONFLICT_MESSAGE;
+  return messageFor[error.status] ?? SAVE_FAILED_MESSAGE;
 }
 
 export function StatusActions({ event }: { event: EventDto }) {
   const mutation = useEditEventStatus(event);
   const actions = actionsFor[event.status];
 
+  const errorMessage = mutation.error && (
+    <p role="alert" className="text-danger">
+      {statusErrorMessage(mutation.error, mutation.refreshFailed)}
+    </p>
+  );
+
   if (actions.length === 0) {
-    return <p className="text-sm text-muted">Resolved. No further status changes.</p>;
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-muted">Resolved. No further status changes.</p>
+        {errorMessage}
+      </div>
+    );
   }
 
   return (
@@ -57,7 +69,7 @@ export function StatusActions({ event }: { event: EventDto }) {
           </Button>
         ))}
       </div>
-      {mutation.error && <StatusError error={mutation.error} />}
+      {errorMessage}
     </div>
   );
 }

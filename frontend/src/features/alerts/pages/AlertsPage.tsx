@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { ApiError } from '@/shared/lib/api-client';
+import { usePolling } from '@/shared/lib/usePolling';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Loading } from '@/shared/ui/Loading';
@@ -16,12 +18,20 @@ function loadErrorMessage(error: Error) {
 
 export function AlertsPage() {
   const { data, error, isFetching, refetch } = useAlerts();
-  const reload = () => void refetch();
+  const [reloading, setReloading] = useState(false);
+
+  usePolling(() => refetch({ cancelRefetch: false }), { paused: isFetching });
+
+  async function reload() {
+    setReloading(true);
+    await refetch();
+    setReloading(false);
+  }
 
   const errorBox = error && (
     <div role="alert" className="flex flex-wrap items-center gap-3">
       <p className="text-danger">{loadErrorMessage(error)}</p>
-      <Button onClick={reload} disabled={isFetching}>
+      <Button onClick={() => void reload()} disabled={reloading}>
         Retry
       </Button>
     </div>
@@ -54,8 +64,8 @@ export function AlertsPage() {
             : 'Webhook alerts for ERROR and CRITICAL events'
         }
         actions={
-          <Button onClick={reload} disabled={isFetching}>
-            {isFetching && data && (
+          <Button onClick={() => void reload()} disabled={reloading}>
+            {reloading && data && (
               <Spinner role="presentation" aria-hidden="true" className="text-current" />
             )}
             Refresh

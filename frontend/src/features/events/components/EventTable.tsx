@@ -7,7 +7,6 @@ import { Table, TableRow, tableCell } from '@/shared/ui/Table';
 import { SeverityBadge } from '@/shared/ui/SeverityBadge';
 import { EventStatusBadge } from '@/shared/ui/EventStatusBadge';
 
-const headers = ['Time', 'Event ID', 'Machine', 'Level', 'Code', 'Status', 'Message'];
 const cell = `${tableCell} py-[11px]`;
 const monoCell = `${cell} truncate font-mono text-[13px]`;
 
@@ -57,18 +56,20 @@ export function EventTable({ events }: { events: EventDto[] }) {
   const search = useLocation().search;
   if (device === 'mobile') return <EventCards events={events} search={search} />;
 
+  const showCode = device === 'desktop';
+  const headers = ['Time', 'Machine', 'Level', ...(showCode ? ['Code'] : []), 'Status', 'Message'];
+
   return (
     <Table
       headers={headers}
-      minWidth="min-w-[1120px]"
+      minWidth={showCode ? 'min-w-[860px]' : 'min-w-[630px]'}
       className="table-fixed"
       columns={
         <colgroup>
-          <col className="w-[146px]" />
-          <col className="w-[128px]" />
-          <col className="w-[140px]" />
-          <col className="w-[106px]" />
-          <col className="w-[170px]" />
+          <col className={showCode ? 'w-[140px]' : 'w-[130px]'} />
+          <col className={showCode ? 'w-[130px]' : 'w-[120px]'} />
+          <col className="w-[100px]" />
+          {showCode && <col className="w-[160px]" />}
           <col className="w-[136px]" />
           <col />
         </colgroup>
@@ -82,12 +83,9 @@ export function EventTable({ events }: { events: EventDto[] }) {
         >
           <td
             title={formatTimestamp(event.timestamp)}
-            className={`${cell} font-mono text-[13px] text-muted`}
+            className={`${cell} truncate font-mono text-[13px] text-muted`}
           >
             {formatTime(event.timestamp)}
-          </td>
-          <td title={event.eventId} className={`${monoCell} text-muted`}>
-            {event.eventId}
           </td>
           <td title={event.machineId} className={monoCell}>
             {event.machineId}
@@ -95,9 +93,11 @@ export function EventTable({ events }: { events: EventDto[] }) {
           <td className={cell}>
             <SeverityBadge severity={event.severity} />
           </td>
-          <td title={event.code} className={monoCell}>
-            {event.code}
-          </td>
+          {showCode && (
+            <td title={event.code} className={monoCell}>
+              {event.code}
+            </td>
+          )}
           <td className={cell}>
             <EventStatusBadge status={event.status} />
           </td>
@@ -105,7 +105,7 @@ export function EventTable({ events }: { events: EventDto[] }) {
             <Link
               to={detailsPath(event.eventId, search)}
               onClick={(clickEvent) => clickEvent.stopPropagation()}
-              title={event.message}
+              title={`${event.message} (${event.eventId})`}
               className="block truncate hover:underline"
             >
               {event.message}

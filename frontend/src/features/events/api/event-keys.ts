@@ -6,4 +6,5 @@ export const eventKeys = {
   list: (query: EventQuery) => [...eventKeys.lists(), query] as const,
   details: () => [...eventKeys.all, 'detail'] as const,
   detail: (eventId: string) => [...eventKeys.details(), eventId] as const,
+  statusChange: () => [...eventKeys.all, 'status-change'] as const,
 };

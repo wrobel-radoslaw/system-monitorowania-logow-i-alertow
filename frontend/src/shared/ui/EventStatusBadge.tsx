@@ -1,17 +1,7 @@
-import { Badge, type BadgeTone } from './Badge';
-
-const statusTone: Record<string, BadgeTone> = {
-  NEW: 'warn',
-  ACKNOWLEDGED: 'info',
-  RESOLVED: 'success',
-};
-
-const statusLabel: Record<string, string> = {
-  NEW: 'New',
-  ACKNOWLEDGED: 'Acknowledged',
-  RESOLVED: 'Resolved',
-};
+import { Badge } from './Badge';
+import { eventStatusMeta, metaFor } from './status-meta';
 
 export function EventStatusBadge({ status }: { status: string }) {
-  return <Badge tone={statusTone[status] ?? 'neutral'}>{statusLabel[status] ?? status}</Badge>;
+  const { label, tone } = metaFor(eventStatusMeta, status);
+  return <Badge tone={tone}>{label}</Badge>;
 }

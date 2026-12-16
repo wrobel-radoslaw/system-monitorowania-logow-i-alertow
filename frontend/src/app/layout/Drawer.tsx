@@ -6,8 +6,6 @@ import { NavIcon } from './NavIcon';
 import { ThemeToggle } from './ThemeToggle';
 import { useIngestStatus } from './useIngestStatus';
 
-const workspaceItems = ['Data sources', 'Alert rules', 'Settings', 'Help'];
-
 const sectionTitle = 'px-3.5 text-xs tracking-[.06em] text-muted uppercase';
 
 type DrawerProps = {
@@ -55,26 +53,6 @@ export function Drawer({ open, onClose }: DrawerProps) {
         <div className="flex flex-col gap-1.5">
           <p className={sectionTitle}>Monitoring</p>
           <MainNav variant="sidebar" label="Menu" onNavigate={onClose} />
-        </div>
-
-        <div className="h-px bg-border" />
-
-        <div className="flex flex-col gap-1.5">
-          <p className={sectionTitle}>Workspace</p>
-          <ul className="flex flex-col gap-1">
-            {workspaceItems.map((item) => (
-              <li key={item}>
-                <button
-                  type="button"
-                  disabled
-                  title="Coming soon"
-                  className="block w-full rounded-lg px-3.5 py-2.5 text-left text-base text-muted"
-                >
-                  {item}
-                </button>
-              </li>
-            ))}
-          </ul>
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-3 rounded-[10px] border border-border px-3.5 py-3">

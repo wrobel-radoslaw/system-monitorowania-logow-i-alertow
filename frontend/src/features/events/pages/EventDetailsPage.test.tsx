@@ -65,7 +65,7 @@ describe('EventDetailsPage', () => {
 
     expect(await screen.findByText(first.eventId)).toBeInTheDocument();
     expect(screen.getByText(first.machineId)).toBeInTheDocument();
-    expect(screen.getByText(first.severity)).toBeInTheDocument();
+    expect(screen.getByText('Error')).toBeInTheDocument();
     expect(screen.getByText(first.code)).toBeInTheDocument();
     expect(screen.getByText(first.message)).toBeInTheDocument();
     expect(screen.getByText(/^new$/i)).toBeInTheDocument();
@@ -161,7 +161,7 @@ describe('EventDetailsPage', () => {
     expect(router.state.location.pathname).toBe('/events');
     expect(router.state.location.search).toBe('?severity=ERROR&page=2');
     expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Errors' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Error' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('the back arrow leads to the list when the page was opened directly', async () => {

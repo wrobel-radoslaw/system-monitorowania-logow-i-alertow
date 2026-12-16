@@ -129,7 +129,6 @@ describe('StatusActions', () => {
   it.each([
     [400, 'This status change is not allowed.'],
     [404, 'This event no longer exists.'],
-    [409, "The event's status was changed by someone else. Refresh to see the current state."],
   ])('on %i keeps the status and explains why', async (code, message) => {
     const { backend, user } = await openDetails('NEW', () => problem(code));
     const detailGetsBefore = backend.detailGets;
@@ -141,5 +140,23 @@ describe('StatusActions', () => {
     expect(actionLabels()).toEqual(['Acknowledge', 'Resolve']);
     expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeEnabled();
     expect(backend.detailGets).toBe(detailGetsBefore);
+  });
+
+  it('on 409 explains the conflict and shows the current status from the API', async () => {
+    const { backend, user } = await openDetails('NEW', (_body, current) => {
+      backend.event = { ...current, status: 'ACKNOWLEDGED' };
+      return problem(409);
+    });
+    const detailGetsBefore = backend.detailGets;
+
+    await user.click(screen.getByRole('button', { name: 'Acknowledge' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "The event's status was changed in the meantime.",
+    );
+    expect(backend.detailGets).toBe(detailGetsBefore + 1);
+    expect(screen.getByText(/^acknowledged$/i)).toBeInTheDocument();
+    expect(actionLabels()).toEqual(['Resolve']);
+    expect(screen.getByRole('button', { name: 'Resolve' })).toBeEnabled();
   });
 });

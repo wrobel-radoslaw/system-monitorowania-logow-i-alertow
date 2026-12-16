@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useIsMutating } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
+import { usePolling } from '@/shared/lib/usePolling';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ErrorState } from '@/shared/ui/ErrorState';
@@ -7,19 +9,18 @@ import { Loading } from '@/shared/ui/Loading';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Pill } from '@/shared/ui/Pill';
 import { PillGroup } from '@/shared/ui/PillGroup';
+import { severityMeta } from '@/shared/ui/status-meta';
+import { eventKeys } from '../api/event-keys';
 import { CreateEventForm } from '../components/CreateEventForm';
 import { EventFilters } from '../components/EventFilters';
 import { EventTable } from '../components/EventTable';
-import { Pagination } from '../components/Pagination';
+import { Pagination } from '@/shared/ui/Pagination';
 import { readFilters, readPage, toEventQuery, type FilterValues } from '../filters';
 import { useEvents } from '../hooks/useEvents';
 
 const levels = [
   { value: '', label: 'All' },
-  { value: 'CRITICAL', label: 'Critical' },
-  { value: 'ERROR', label: 'Errors' },
-  { value: 'WARN', label: 'Warnings' },
-  { value: 'INFO', label: 'Info' },
+  ...Object.entries(severityMeta).map(([value, meta]) => ({ value, label: meta.label })),
 ];
 
 export function EventsPage() {
@@ -31,7 +32,29 @@ export function EventsPage() {
   );
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data, error, isPending } = useEvents(toEventQuery(filters, page));
+  const { data, error, isPending, isFetching, isPlaceholderData, refetch } = useEvents(
+    toEventQuery(filters, page),
+  );
+  const statusChanges = useIsMutating({ mutationKey: eventKeys.statusChange() });
+
+  usePolling(() => refetch({ cancelRefetch: false }), {
+    paused: isFetching || statusChanges > 0,
+  });
+
+  const lastPage = data && !isPlaceholderData ? data.totalPages : 0;
+
+  useEffect(() => {
+    if (lastPage > 0 && page > lastPage) {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set('page', String(lastPage));
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [lastPage, page, setSearchParams]);
 
   function changeFilter(name: keyof FilterValues, value: string) {
     const next = new URLSearchParams(searchParams);
@@ -54,7 +77,9 @@ export function EventsPage() {
   }
 
   function renderResults() {
-    if (error) return <ErrorState error={error} />;
+    if (error) {
+      return <ErrorState error={error} onRetry={() => void refetch()} retrying={isFetching} />;
+    }
     if (isPending) return <Loading />;
     return (
       <>
