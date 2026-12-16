@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV_KEYS = {
-    "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_PORT", "API_PORT", "FRONTEND_PORT",
+    "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "API_PORT", "FRONTEND_PORT",
     "WEBHOOK_STUB_PORT", "WEBHOOK_STUB_RESPONSE_STATUS", "AI_ENDPOINT", "AI_MODEL", "AI_API_KEY",
     "AI_TIMEOUT_SECONDS",
 }
@@ -147,11 +147,11 @@ class ComposeTests(unittest.TestCase):
         self.assertIn("restart: unless-stopped", self.compose)
         self.assertIn("retries: 12", self.compose)
 
-    def test_database_port_uses_loopback_range_starting_at_5432(self):
-        self.assertIn('published: "${POSTGRES_PORT:-5432-5500}"', self.compose)
+    def test_database_host_port_is_assigned_by_docker_on_loopback(self):
         self.assertIn("host_ip: 127.0.0.1", self.compose)
         self.assertIn("target: 5432", self.compose)
-        self.assertEqual(self.env["POSTGRES_PORT"], "5432-5500")
+        self.assertNotIn("published:", self.compose.split("db:", 1)[1].split("api:", 1)[0])
+        self.assertNotIn("POSTGRES_PORT", self.env)
 
     def test_password_must_be_supplied_and_example_is_development_only(self):
         self.assertIn("${POSTGRES_PASSWORD:?", self.compose)
@@ -162,7 +162,7 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(set(self.env), ENV_KEYS)
         for variable in self.env:
             self.assertIn("${" + variable, self.compose, variable)
-        for name in ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PORT", "API_PORT", "FRONTEND_PORT", "WEBHOOK_STUB_PORT"):
+        for name in ("POSTGRES_DB", "POSTGRES_USER", "API_PORT", "FRONTEND_PORT", "WEBHOOK_STUB_PORT"):
             self.assertIn(self.env[name], self.compose)
 
     def test_compose_only_builds_components_that_exist(self):
@@ -193,9 +193,9 @@ class ComposeTests(unittest.TestCase):
         return match.group(1)
 
     def test_all_published_ports_are_bound_to_loopback(self):
-        published = re.findall(r"(?m)^\s+published:", self.compose)
-        self.assertTrue(published)
-        self.assertEqual(len(published), len(re.findall(r"(?m)^\s+host_ip: 127\.0\.0\.1$", self.compose)))
+        mappings = re.findall(r"(?m)^\s+- target:", self.compose)
+        self.assertTrue(mappings)
+        self.assertEqual(len(mappings), len(re.findall(r"(?m)^\s+host_ip: 127\.0\.0\.1$", self.compose)))
         self.assertNotRegex(self.compose, r'(?m)^\s+- "?\d')
 
     def test_webhook_stub_service_is_wired_to_api(self):
