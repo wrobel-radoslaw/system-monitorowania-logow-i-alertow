@@ -51,7 +51,7 @@ The commands are the same in cmd, PowerShell, Git Bash, bash, and zsh. Run them 
 
 4. Send events (see below) and view them in the `Events` and `Alerts` tabs.
 
-Host ports (bound to `127.0.0.1` only) are set in `.env`: `API_PORT`, `FRONTEND_PORT`, `WEBHOOK_STUB_PORT`, `POSTGRES_PORT`. To see the port currently mapped to the API, run `docker compose port api 8080`.
+Host ports (bound to `127.0.0.1` only) are set in `.env`: `API_PORT`, `FRONTEND_PORT`, `WEBHOOK_STUB_PORT`. The database host port is assigned by Docker and does not need configuration. To see the port currently mapped to the API, run `docker compose port api 8080`.
 
 Stopping: `docker compose down` keeps the data. `docker compose down -v` **permanently deletes** the database volume.
 
@@ -159,7 +159,7 @@ docker compose config --quiet
 | Symptom | Cause and solution |
 |---|---|
 | `docker compose` fails with `Copy .env.example to .env and set POSTGRES_PASSWORD` | `.env` is missing or `POSTGRES_PASSWORD` is empty. Complete step 1 of the quick start. |
-| `ports are not available` on startup | The database port (default range starting at `5432`) is used by another process, for example a local PostgreSQL. Set a free port in `.env`, for example `POSTGRES_PORT=15432`, and run `docker compose up -d` again. |
+| `ports are not available` on startup | `API_PORT`, `FRONTEND_PORT` or `WEBHOOK_STUB_PORT` is used by another process. Set a different free port for it in `.env` and run `docker compose up -d` again. |
 | `password authentication failed` (code `28P01`) in the API logs | The database password is applied only when the volume is first created, so changing `POSTGRES_PASSWORD` later does not update it. Restore the old password in `.env`, or change the password inside the existing database: `docker compose exec db psql -U csp -d csp -c "ALTER USER csp WITH PASSWORD 'new-password';"` and use the same value in `.env`. Alternatively, `docker compose down -v` deletes the database and its data. |
 | `dotnet run` fails with a missing configuration error | `ConnectionStrings:DefaultConnection` or `Webhook:Url` is not set. Use the command from "Working on the API without a container". |
 | The generator reports HTTP `409` | An event with the same `eventId` already exists. This happens when the same `--seed` and `--start` are used again. Change `--start`. |
