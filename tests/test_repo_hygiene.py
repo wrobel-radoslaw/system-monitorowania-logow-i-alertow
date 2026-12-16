@@ -375,5 +375,22 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn("nie jest weryfikowana przez lokalne testy", contributing)
 
 
+    def test_ai_usage_and_demo_scenario_are_documented(self):
+        readme = read_text("README.md")
+        ai_doc = read_text("docs/ai-usage.md")
+        demo_doc = read_text("docs/DEMO_SCENARIO.md")
+        self.assertIn("docs/ai-usage.md", readme)
+        self.assertIn("docs/DEMO_SCENARIO.md", readme)
+        self.assertIn("v1.0.0", readme)
+        for env_var in ("AI_ENDPOINT", "AI_MODEL", "AI_API_KEY", "AI_TIMEOUT_SECONDS"):
+            self.assertIn(env_var, readme)
+            self.assertIn(env_var, ai_doc)
+        for state in ("UNAVAILABLE", "GENERATION_FAILED", "INSUFFICIENT_DATA"):
+            self.assertIn(state, ai_doc)
+            self.assertIn(state, demo_doc)
+        self.assertIn("physical", readme.lower())
+        self.assertIn("physical", ai_doc.lower())
+        self.assertIn("physical", demo_doc.lower())
+
 if __name__ == "__main__":
     unittest.main()
