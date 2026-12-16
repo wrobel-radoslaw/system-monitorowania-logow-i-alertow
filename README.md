@@ -93,6 +93,8 @@ Webhook stub: [`tools/webhook-stub/webhook_stub.py`](tools/webhook-stub/webhook_
 
 The stub is exposed on `WEBHOOK_STUB_PORT` (default `8090`). To follow its logs, run `docker compose logs -f webhook-stub`.
 
+Full details on the generator and the stub: [`docs/generator-i-stub.md`](docs/generator-i-stub.md).
+
 ## Working on the API without a container
 
 When you want to run the backend with `dotnet run` (for example, for debugging) while keeping the database in Docker:
