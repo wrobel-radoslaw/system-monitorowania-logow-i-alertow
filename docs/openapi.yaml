@@ -18,6 +18,8 @@ tags:
     description: Zarządzanie zdarzeniami
   - name: Alerts
     description: Informacje o alertach
+  - name: AI
+    description: Czat asystenta AI oparty o dane systemu
   - name: Early warnings
     description: Epizody wczesnego ostrzegania i asynchronicznie generowane raporty AI
 
@@ -295,6 +297,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
 
+  /api/chat:
+    post:
+      tags: [AI]
+      summary: Odpowiada na pytanie na podstawie historii rozmowy i danych systemu
+      operationId: chatWithAssistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChatRequest'}
+            example:
+              messages:
+                - {role: user, content: Co oznacza wzrost błędów 5xx?}
+      responses:
+        '200':
+          description: Odpowiedź asystenta AI
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ChatReply'}
+        '400':
+          description: Nieprawidłowa historia rozmowy
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+        '503':
+          description: Asystent AI lub baza danych są niedostępne
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ProblemDetails'}
+
   /api/early-warnings:
     get:
       tags: [Early warnings]
@@ -413,6 +445,26 @@ components:
       schema: {type: string}
 
   schemas:
+    ChatRequest:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role: {type: string, enum: [user, assistant]}
+              content: {type: string, minLength: 1, maxLength: 4000}
+    ChatReply:
+      type: object
+      required: [reply]
+      properties:
+        reply: {type: string}
+
 
     Severity:
       type: string

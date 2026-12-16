@@ -59,6 +59,19 @@ builder.Services.AddOptions<EarlyWarningOptions>()
 builder.Services.AddScoped<EarlyWarningDetectionService>();
 builder.Services.AddOptions<AiOptions>().Bind(builder.Configuration.GetSection("Ai"));
 builder.Services.AddHttpClient<AiReportsService>();
+builder.Services.AddOptions<OllamaOptions>()
+    .Bind(builder.Configuration.GetSection("Ollama"))
+    .Validate(o => Uri.TryCreate(o.Url, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps),
+        "Ollama:Url musi być poprawnym adresem HTTP lub HTTPS.")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.Model), "Ollama:Model nie może być pusty.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient<OllamaChatService>((services, client) =>
+{
+    var ollama = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<OllamaOptions>>().Value;
+    client.BaseAddress = new Uri(ollama.Url.TrimEnd('/') + "/", UriKind.Absolute);
+    client.Timeout = Timeout.InfiniteTimeSpan;
+});
 builder.Services.AddSingleton<EarlyWarningReportQueue>();
 builder.Services.AddScoped<EarlyWarningReportService>();
 
@@ -100,6 +113,44 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+app.MapPost("/api/chat", async (
+    ChatRequest request,
+    OllamaChatService chat,
+    ILogger<Program> logger,
+    CancellationToken cancellationToken) =>
+{
+    if (request.Messages is null || request.Messages.Count is < 1 or > 30 ||
+        request.Messages.Any(message => message is null ||
+            (message.Role != "user" && message.Role != "assistant") ||
+            string.IsNullOrWhiteSpace(message.Content) || message.Content.Length > 4000) ||
+        request.Messages[^1].Role != "user")
+    {
+        return ApiProblem(StatusCodes.Status400BadRequest, "Bad Request",
+            "Wymagana jest historia 1–30 wiadomości user/assistant, każda o długości do 4000 znaków, zakończona wiadomością user.");
+    }
+
+    try
+    {
+        var reply = await chat.ReplyAsync(request.Messages, cancellationToken);
+        return Results.Ok(new ChatReply(reply));
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+        throw;
+    }
+    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or TimeoutException or System.Text.Json.JsonException)
+    {
+        logger.LogWarning(ex, "Ollama chat request failed.");
+        return ApiProblem(StatusCodes.Status503ServiceUnavailable, "Service Unavailable",
+            "Asystent AI jest niedostępny.");
+    }
+})
+    .WithTags("AI")
+    .WithSummary("Odpowiada na pytanie na podstawie historii rozmowy i danych systemu")
+    .Produces<ChatReply>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status400BadRequest)
+    .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
 // =====================================================
 // AUTOMATYCZNE MIGRACJE BAZY DANYCH

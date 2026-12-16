@@ -344,6 +344,14 @@ docker compose start db
 
 Stopping the container preserves data stored in the volume.
 
+## AI Chat with Ollama
+
+`POST /api/chat` accepts conversation history in the `messages` field (1 to 30 `user`/`assistant` messages, up to 4000 characters each; the last message must have the `user` role) and returns `{ "reply": "..." }`. The backend adds a snapshot of up to 10 active episodes, the 20 most recent alerts, and event statistics from the last 24 hours. System messages are constructed by the backend.
+
+Configure `OLLAMA_URL`, `OLLAMA_MODEL`, and optionally `OLLAMA_TIMEOUT_SECONDS` in `.env`. For a backend running directly on the host, use `OLLAMA_URL=http://localhost:11434`; Docker Compose defaults to `http://host.docker.internal:11434`. The model must be pulled in Ollama, for example with `ollama pull qwen3:8b`. If Ollama is unavailable, the endpoint returns HTTP 503 with the message `Asystent AI jest niedostępny`. Chat uses its own `Ollama__*` settings; `Ai__*` configuration still applies to existing OpenAI-compatible reports.
+
+Example request: `{ "messages": [{ "role": "user", "content": "What episodes are currently active?" }] }`.
+
 ## Early Warning and AI Reports
 
 The detector analyzes complete 60-second UTC windows separately per machine. It requires five preceding baseline windows with observed machine activity and two consecutive windows above the threshold. When repeated `WARN` events occur with an incomplete baseline, it creates an `INSUFFICIENT_DATA` assessment that does not confirm degradation; its report explicitly documents the missing data, and unknown baseline and threshold values are returned as `null`. Default parameters can be overridden via `EarlyWarning__WindowSeconds`, `EarlyWarning__BaselineWindowCount`, `EarlyWarning__RequiredConsecutiveWindows`, `EarlyWarning__ThresholdAdditive`, `EarlyWarning__ThresholdMultiplier`, and `EarlyWarning__RuleVersion`.
