@@ -41,6 +41,7 @@ class EarlyWarningFlowE2ETest(unittest.TestCase):
         self.api_url = os.environ.get("E2E_API_URL", "http://127.0.0.1:5136").rstrip("/")
         self.stub_url = os.environ.get("E2E_WEBHOOK_STUB_URL", "http://127.0.0.1:8090").rstrip("/")
         self.required = os.environ.get("E2E_REQUIRED", "0") == "1"
+        self.expect_ai_ready = os.environ.get("E2E_EXPECT_AI_READY", "0") == "1"
 
         try:
             status, health = http_json("GET", f"{self.api_url}/api/health", timeout=3)
@@ -126,7 +127,8 @@ class EarlyWarningFlowE2ETest(unittest.TestCase):
 
         self.assertGreaterEqual(len(reports), 1)
         for report in reports:
-            self.assertIn(report["status"], ("READY", "UNAVAILABLE", "GENERATION_FAILED"))
+            expected_statuses = ("READY",) if self.expect_ai_ready else ("READY", "UNAVAILABLE", "GENERATION_FAILED")
+            self.assertIn(report["status"], expected_statuses)
             if report["status"] == "READY":
                 self.assertTrue(report.get("summary"))
             else:

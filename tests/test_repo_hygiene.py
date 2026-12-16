@@ -269,6 +269,68 @@ class CiTests(unittest.TestCase):
         self.assertIn("if: needs.components.outputs.backend == 'true'", self.workflow)
 
 
+    def test_coverage_and_compose_e2e_smoke_jobs_are_configured(self):
+        self.assertIn('--collect:"XPlat Code Coverage"', self.workflow)
+        self.assertIn('actions/upload-artifact@', self.workflow)
+        self.assertIn('backend-coverage-cobertura', self.workflow)
+        self.assertIn('e2e-smoke:', self.workflow)
+        self.assertIn('http://127.0.0.1:5136/api/health', self.workflow)
+        self.assertIn('tests/e2e/test_critical_flow.py', self.workflow)
+        self.assertIn('tests/e2e/test_early_warning_flow.py', self.workflow)
+        self.assertIn('E2E_REQUIRED: "1"', self.workflow)
+        self.assertIn('docker compose down -v --remove-orphans', self.workflow)
+
+
+class ContractAndFixtureTests(unittest.TestCase):
+    def test_openapi_contract_defines_all_required_paths_and_schemas(self):
+        spec = read_text('docs/openapi.yaml')
+        self.assertRegex(spec, r'(?m)^openapi:\s*3\.1\.0$')
+        for endpoint in (
+            '/api/health:',
+            '/api/events:',
+            '/api/events/{eventId}/status:',
+            '/api/alerts:',
+            '/api/early-warnings:',
+            '/api/early-warnings/{episodeId}:',
+            '/api/early-warnings/{episodeId}/reports:',
+            '/api/early-warnings/{episodeId}/reports/{version}:',
+        ):
+            self.assertIn(endpoint, spec, endpoint)
+        for schema in (
+            'HealthDto:',
+            'CreateEventRequest:',
+            'EventDto:',
+            'StatusChangeRequest:',
+            'PaginatedEventsDto:',
+            'AlertDto:',
+            'EarlyWarningDto:',
+            'EarlyWarningReportDto:',
+            'ProblemDetails:',
+        ):
+            self.assertIn(schema, spec, schema)
+
+    def test_fixtures_match_contract_and_ground_truth(self):
+        import json
+        sample = json.loads(read_text('fixtures/events.sample.json'))
+        self.assertIsInstance(sample, list)
+        self.assertGreaterEqual(len(sample), 10)
+        required = {'machineId', 'timestamp', 'severity', 'code', 'message'}
+        allowed = required.union({'eventId'})
+        for item in sample:
+            self.assertTrue(required.issubset(item.keys()) and set(item.keys()).issubset(allowed), item)
+            self.assertIn(item['severity'], {'INFO', 'WARN', 'ERROR', 'CRITICAL'})
+        gd = json.loads(read_text('fixtures/gradual-degradation.json'))
+        self.assertIn('machineId', gd)
+        self.assertIn('events', gd)
+        self.assertIn('groundTruth', gd)
+        self.assertIn('firstErrorAt', gd['groundTruth'])
+        self.assertGreater(gd['groundTruth']['leadTimeSeconds'], 0)
+        self.assertGreaterEqual(len(gd['events']), 10)
+        gd_required = {'timestamp', 'severity', 'code', 'message'}
+        gd_allowed = gd_required.union({'eventId', 'machineId'})
+        for item in gd['events']:
+            self.assertTrue(gd_required.issubset(item.keys()) and set(item.keys()).issubset(gd_allowed), item)
+
 class DocumentationTests(unittest.TestCase):
     def test_generator_flags_are_documented(self):
         readme = read_text("README.md")
