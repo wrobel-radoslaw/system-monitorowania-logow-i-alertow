@@ -3,7 +3,6 @@ import { MainNav } from './MainNav';
 import { ThemeToggle } from './ThemeToggle';
 import { useIngestStatus } from './useIngestStatus';
 
-/** Desktop navigation (1024px and up). Smaller screens get the top bar and drawer instead. */
 export function Sidebar() {
   const status = useIngestStatus();
 

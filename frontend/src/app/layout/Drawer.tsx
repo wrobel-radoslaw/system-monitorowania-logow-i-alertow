@@ -6,7 +6,6 @@ import { NavIcon } from './NavIcon';
 import { ThemeToggle } from './ThemeToggle';
 import { useIngestStatus } from './useIngestStatus';
 
-// Shown in the design; these pages do not exist yet, so the entries are disabled.
 const workspaceItems = ['Data sources', 'Alert rules', 'Settings', 'Help'];
 
 const sectionTitle = 'px-3.5 text-xs tracking-[.06em] text-muted uppercase';
@@ -16,7 +15,6 @@ type DrawerProps = {
   onClose: () => void;
 };
 
-/** Slide-in menu for tablet and phone. Stays mounted so it can animate; inert while closed. */
 export function Drawer({ open, onClose }: DrawerProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const status = useIngestStatus();

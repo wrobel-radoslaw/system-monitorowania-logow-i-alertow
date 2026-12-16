@@ -1,5 +1,4 @@
 type ProgressBarProps = {
-  /** 0 to 100. The value is shown as text next to the bar, so the bar is decorative. */
   percent: number;
   className?: string;
 };

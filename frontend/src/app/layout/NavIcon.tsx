@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type NavIconName = 'dashboard' | 'logs' | 'alerts' | 'reports' | 'ai' | 'menu' | 'close';
+export type NavIconName = 'dashboard' | 'events' | 'alerts' | 'reports' | 'ai' | 'menu' | 'close';
 
 const shapes: Record<NavIconName, ReactNode> = {
   dashboard: (
@@ -11,7 +11,7 @@ const shapes: Record<NavIconName, ReactNode> = {
       <rect x="14" y="14" width="7" height="7" rx="1" />
     </>
   ),
-  logs: <path d="M4 6h16M4 12h16M4 18h10" />,
+  events: <path d="M4 6h16M4 12h16M4 18h10" />,
   alerts: (
     <>
       <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -29,7 +29,6 @@ const shapes: Record<NavIconName, ReactNode> = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
 };
 
-/** Decorative stroke icon; the surrounding control carries the accessible name. */
 export function NavIcon({ name, size = 20 }: { name: NavIconName; size?: number }) {
   return (
     <svg

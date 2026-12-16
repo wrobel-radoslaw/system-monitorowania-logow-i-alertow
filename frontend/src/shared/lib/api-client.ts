@@ -1,6 +1,5 @@
 const baseUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
-/** RFC 7807 error body returned by the backend. */
 export type ProblemDetails = {
   type?: string;
   title?: string;
@@ -21,7 +20,6 @@ export class ApiError extends Error {
   }
 }
 
-/** Error bodies are optional: some failures (e.g. from the dev proxy) are not JSON. */
 async function readProblem(response: Response): Promise<ProblemDetails | undefined> {
   try {
     return (await response.json()) as ProblemDetails;
@@ -30,7 +28,6 @@ async function readProblem(response: Response): Promise<ProblemDetails | undefin
   }
 }
 
-/** Text for the UI. Backend error text is Polish and the UI is English, so map the status. */
 export function getErrorMessage(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 400) return 'The filters are not valid. Check the date range.';
@@ -41,10 +38,6 @@ export function getErrorMessage(error: unknown) {
   return 'Could not load the data. Check that the API is running.';
 }
 
-/**
- * Minimal fetch wrapper for the backend API.
- * `path` is relative to VITE_API_URL, e.g. apiFetch<EventDto>('/api/events/some-id').
- */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (!headers.has('Accept')) headers.set('Accept', 'application/json');

@@ -2,12 +2,11 @@ import { Navigate, type RouteObject } from 'react-router';
 import { aiRoutes } from '@/features/ai';
 import { alertsRoutes } from '@/features/alerts';
 import { dashboardRoutes } from '@/features/dashboard';
-import { logsRoutes } from '@/features/logs';
+import { eventsRoutes } from '@/features/events';
 import { reportsRoutes } from '@/features/reports';
 import { AppLayout } from './layout/AppLayout';
 import { NotFoundPage } from './NotFoundPage';
 
-/** App route tree. Each slice contributes its routes through its public API (index.ts). */
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -15,7 +14,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       ...dashboardRoutes,
-      ...logsRoutes,
+      ...eventsRoutes,
       ...alertsRoutes,
       ...reportsRoutes,
       ...aiRoutes,

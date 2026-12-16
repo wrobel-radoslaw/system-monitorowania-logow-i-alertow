@@ -3,18 +3,13 @@ import { Card } from './Card';
 
 type TableProps = {
   headers: string[];
-  /** Headers that stay for screen readers but are not shown (e.g. an "Action" column). */
   hiddenHeaders?: string[];
-  /** Below this width the table scrolls sideways inside the card, e.g. "min-w-[760px]". */
   minWidth: string;
-  /** Extra classes on <table>, e.g. "table-fixed". */
   className?: string;
-  /** Optional <colgroup> to fix column widths. */
   columns?: ReactNode;
   children: ReactNode;
 };
 
-/** Padding for every cell; the first and last cells line up with the card edge. */
 export const tableCell = 'px-2 first:pl-5 last:pr-5';
 
 export function Table({
@@ -50,7 +45,6 @@ export function Table({
   );
 }
 
-/** Body row with a divider and a hover background. */
 export function TableRow({ className = '', ...props }: HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr

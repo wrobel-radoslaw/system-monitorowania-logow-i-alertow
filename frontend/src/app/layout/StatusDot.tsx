@@ -15,7 +15,6 @@ type StatusDotProps = {
   title?: string;
 };
 
-/** Small colored dot followed by a status text, e.g. "Ingest live · 4 sources". */
 export function StatusDot({ tone, children, className = '', title }: StatusDotProps) {
   return (
     <span title={title} className={`flex items-center gap-1.5 text-muted ${className}`}>

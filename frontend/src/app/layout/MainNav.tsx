@@ -27,9 +27,7 @@ const labelGap: Record<Variant, string> = {
 
 type MainNavProps = {
   variant: Variant;
-  /** Accessible name of the <nav>. Only one "Main" nav is on screen at a time. */
   label?: string;
-  /** Called after a link is clicked, e.g. to close the drawer. */
   onNavigate?: () => void;
   className?: string;
 };

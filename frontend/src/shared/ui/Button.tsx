@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
 type Variant = 'default' | 'primary';
@@ -11,7 +11,7 @@ const variants: Record<Variant, string> = {
   primary: 'border-accent bg-accent font-semibold text-on-accent hover:brightness-108',
 };
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ComponentProps<'button'> & {
   variant?: Variant;
 };
 
@@ -21,7 +21,6 @@ export function Button({ variant = 'default', className = '', ...props }: Button
   );
 }
 
-/** A link that looks like a default button. */
 export function LinkButton({ className = '', ...props }: LinkProps) {
   return (
     <Link

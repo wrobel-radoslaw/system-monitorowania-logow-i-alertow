@@ -9,7 +9,6 @@ if (!rootElement) {
 }
 const root = createRoot(rootElement);
 
-/** Starts the browser mocks when enabled. The import is dropped from production builds. */
 async function enableMocks() {
   if (import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === 'true') {
     const { worker } = await import('@/shared/test/browser');

@@ -1,9 +1,5 @@
 @import 'tailwindcss';
 
-/*
- * Design tokens. Only these colors exist: the default Tailwind palette is removed.
- * Dark is the default theme; the light theme overrides the same variables below.
- */
 @theme {
   --color-*: initial;
   --color-bg: #000000;
@@ -20,11 +16,11 @@
   --color-danger: #f87171;
   --color-warn: #fbbf24;
   --color-info: #60a5fa;
+  --color-spinner: #a3a3a3;
 
   --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  /* The design uses borders for depth, so there are no shadows. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
@@ -45,6 +41,7 @@
   --color-danger: #b91c1c;
   --color-warn: #a16207;
   --color-info: #1d4ed8;
+  --color-spinner: #262626;
 }
 
 @layer base {

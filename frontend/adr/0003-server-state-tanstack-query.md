@@ -11,10 +11,14 @@ updates after mutations.
 ## Decision
 
 - All server data goes through TanStack Query. There is no global store (Redux, Zustand).
-- Each slice keeps `queryOptions` factories in `api/` (e.g. `logs/api/events-api.ts`).
+- Each slice keeps plain request functions and its query-key factory in `api/`
+  (e.g. `events/api/events-api.ts`, `events/api/event-keys.ts`), and one hook per use case in
+  `hooks/` (`useEvents`, `useEvent`, `useCreateEvent`, `useEditEventStatus`). Pages and
+  components call only these hooks, never `useQuery`/`useMutation` directly.
 - Query keys: `['events', 'list', query]`, `['events', 'detail', id]`, `['health']`.
-  `eventListsKey` invalidates every list at once.
+  `eventKeys.lists()` invalidates every list at once.
 - Mutations update the detail cache with `setQueryData` and invalidate the lists.
+- TanStack Query Devtools are mounted in `app/providers.tsx` (development builds only).
 - UI state (filters, page) lives in the URL (ADR-0006); local state in `useState`.
 
 ## Consequences

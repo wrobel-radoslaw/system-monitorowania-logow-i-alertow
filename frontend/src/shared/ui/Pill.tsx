@@ -4,7 +4,6 @@ type PillProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   active?: boolean;
 };
 
-/** A rounded toggle, used for filters and range pickers. */
 export function Pill({ active = false, className = '', ...props }: PillProps) {
   const state = active
     ? 'border-accent bg-accent-soft text-text'

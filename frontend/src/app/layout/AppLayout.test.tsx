@@ -1,7 +1,11 @@
 import { screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { renderRoutes } from '@/shared/test/render';
+import { server } from '@/shared/test/server';
 import { mockViewport } from '@/shared/test/viewport';
 import { routes } from '../router';
+
+const emptyEventPage = { items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 };
 
 const labels = (nav: HTMLElement) =>
   within(nav)
@@ -18,12 +22,13 @@ describe('AppLayout', () => {
 
   it('shows a top bar and horizontal nav on tablet', () => {
     mockViewport('tablet');
-    renderRoutes(routes, ['/logs']);
+    server.use(http.get('*/api/events', () => HttpResponse.json(emptyEventPage)));
+    renderRoutes(routes, ['/events']);
 
     expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();
     const main = screen.getByRole('navigation', { name: 'Main' });
-    expect(labels(main)).toEqual(['Dashboard', 'Logs', 'Alerts', 'Reports', 'AI Analysis']);
-    expect(within(main).getByRole('link', { name: 'Logs' })).toHaveAttribute(
+    expect(labels(main)).toEqual(['Dashboard', 'Events', 'Alerts', 'Reports', 'AI Analysis']);
+    expect(within(main).getByRole('link', { name: 'Events' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -34,7 +39,7 @@ describe('AppLayout', () => {
     renderRoutes(routes, ['/ai/summaries']);
 
     const main = screen.getByRole('navigation', { name: 'Main' });
-    expect(labels(main)).toEqual(['Dashboard', 'Logs', 'Alerts', 'Reports', 'AI']);
+    expect(labels(main)).toEqual(['Dashboard', 'Events', 'Alerts', 'Reports', 'AI']);
     expect(within(main).getByRole('link', { name: 'AI' })).toHaveAttribute('aria-current', 'page');
   });
 

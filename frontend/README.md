@@ -23,7 +23,7 @@ Restart `npm run dev` after changing `.env`.
 
 | Variable         | Value                                                                       |
 | ---------------- | --------------------------------------------------------------------------- |
-| `VITE_USE_MOCKS` | `true`: API mocked in the browser (MSW), no backend needed                  |
+| `VITE_USE_MOCKS` | `true`: API mocked in the browser (MSW), except Events (always the backend) |
 |                  | `false`: requests go to the backend on `http://localhost:5136` (Vite proxy) |
 | `VITE_API_URL`   | Leave empty in dev. The backend has no CORS, so calls must use the proxy    |
 
@@ -42,27 +42,32 @@ Restart `npm run dev` after changing `.env`.
 
 ## Current state
 
+**Connected to the backend only** (no mock data, also with `VITE_USE_MOCKS=true`):
+
+- Events list with filters and pagination, auto-refresh every 5 s: `GET /api/events`
+- Event details page: `GET /api/events/{eventId}`
+- New event form: `POST /api/events`
+- Status change (NEW → Acknowledge / Resolve, ACKNOWLEDGED → Resolve; RESOLVED is final):
+  `PATCH /api/events/{eventId}/status`
+- Alerts list with webhook delivery status (Pending / Sent / Failed) and a Refresh button:
+  `GET /api/alerts`
+
 **Connected to the API** (or MSW when mocks are on):
 
-- Logs list with filters and pagination: `GET /api/events`
-- Event details: `GET /api/events/{eventId}`
-- Status change (Acknowledge / Resolve / Reopen): `PATCH /api/events/{eventId}/status`
 - API status in the sidebar / top bar: `GET /api/health`, every 30 s
 
 **Fake data only** (static, also in production builds):
 
-| Page                        | File                                        |
-| --------------------------- | ------------------------------------------- |
-| Dashboard                   | `src/features/dashboard/mocks/fake-data.ts` |
-| Alerts, Dashboard's alerts  | `src/shared/mocks/fake-alerts.ts`           |
-| Reports                     | `src/features/reports/mocks/fake-data.ts`   |
-| AI Analysis (all four tabs) | `src/features/ai/mocks/fake-data.ts`        |
+| Page                         | File                                        |
+| ---------------------------- | ------------------------------------------- |
+| Dashboard (incl. its alerts) | `src/features/dashboard/mocks/fake-data.ts` |
+| Reports                      | `src/features/reports/mocks/fake-data.ts`   |
+| AI Analysis (all four tabs)  | `src/features/ai/mocks/fake-data.ts`        |
 
 **Not done:**
 
-- Logs search works only with mocks; the API has no `search` filter.
-- Alerts "Acknowledge" lasts only until you leave the page.
-- "New alert rule", "Download PDF", "Create ticket" do nothing.
+- No text search on Events; the API has no `search` filter.
+- "Download PDF", "Create ticket" do nothing.
 - "Generate report" and "Regenerate" only change text on the page.
 - No authentication.
 
@@ -71,8 +76,9 @@ Restart `npm run dev` after changing `.env`.
 | Path                                                                | Page                         |
 | ------------------------------------------------------------------- | ---------------------------- |
 | `/`                                                                 | redirects to `/dashboard`    |
-| `/dashboard`, `/logs`, `/alerts`, `/raports`                        | slice pages                  |
-| `/logs/:eventId`                                                    | event details                |
+| `/dashboard`, `/events`, `/alerts`, `/raports`                      | slice pages                  |
+| `/events/:eventId`                                                  | event details page           |
+| `/logs`, `/logs/:eventId`                                           | redirect to `/events/...`    |
 | `/ai`                                                               | redirects to `/ai/summaries` |
 | `/ai/summaries`, `/ai/anomalies`, `/ai/root-cause`, `/ai/assistant` | AI Analysis tabs             |
 | `*`                                                                 | 404                          |
@@ -82,7 +88,7 @@ Restart `npm run dev` after changing `.env`.
 ```
 src/
   app/        shell: providers, router, layout, 404
-  features/   one folder per slice: dashboard, logs, alerts, reports, ai
+  features/   one folder per slice: dashboard, events, alerts, reports, ai
     <slice>/  index.ts, routes.tsx, pages/, components/, api/, hooks/, types.ts, mocks/
   shared/     ui/, lib/, mocks/, test/ (only code used by 2+ slices)
   styles/     index.css (Tailwind + design tokens), design handoff notes
@@ -91,22 +97,23 @@ src/
 Rules (checked by `npm run lint`):
 
 - Slices do not import from each other.
-- From outside a slice, import only its `index.ts` (e.g. `@/features/logs`).
+- From outside a slice, import only its `index.ts` (e.g. `@/features/events`).
 - `shared/` only for code used by 2+ slices; it never imports from `app/` or `features/`.
 - Tests sit next to the file they test. `@/` maps to `src/`.
 
 Adding a slice: copy `features/dashboard`, add its routes to `app/router.tsx`, a nav item to
 `app/layout/nav-items.ts`, and its `mocks/handlers.ts` to `shared/test/handlers.ts`.
 
-## Mock events
+## Events data
 
-`src/features/logs/mocks/events.json` is generator output. To regenerate it, run from the repo root:
+The Events page has no mock data: it shows only what the backend stores. To fill it, send events
+with the generator from the repo root:
 
 ```bash
-python tools/event-generator/generate_events.py --count 100 --seed 1 --with-event-id --output frontend/src/features/logs/mocks/events.json
+python tools/event-generator/generate_events.py --count 100 --send
 ```
 
-`events.ts` adds statuses and 10 newer rows on top.
+Tests stub `/api/events*` inline in each test file.
 
 ## Design
 

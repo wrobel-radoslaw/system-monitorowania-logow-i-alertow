@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { alertSeverityTone, fakeAlerts } from '@/shared/mocks/fake-alerts';
 import { Badge } from '@/shared/ui/Badge';
 import { LinkButton } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
@@ -12,11 +11,12 @@ import {
   DEFAULT_RANGE,
   RANGES,
   dashboardData,
+  recentAlerts,
   type DashboardData,
   type RangeId,
 } from '../mocks/fake-data';
 
-const RECENT_ALERTS = 3;
+const alertSeverityTone = { Critical: 'danger', Warning: 'warn' } as const;
 
 const toneClass = {
   muted: 'text-muted',
@@ -73,8 +73,6 @@ function TopServices({ services }: { services: DashboardData['services'] }) {
 }
 
 function RecentAlerts() {
-  const alerts = fakeAlerts.filter((alert) => !alert.resolved).slice(0, RECENT_ALERTS);
-
   return (
     <Card>
       <div className="mb-2 flex items-center justify-between">
@@ -82,7 +80,7 @@ function RecentAlerts() {
         <LinkButton to="/alerts">View all</LinkButton>
       </div>
       <ul>
-        {alerts.map((alert) => (
+        {recentAlerts.map((alert) => (
           <li
             key={alert.id}
             className="flex items-center gap-3 rounded-md border-t border-border px-2 py-3 transition-colors duration-100 hover:bg-hover"

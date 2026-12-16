@@ -14,10 +14,6 @@ function Content() {
   );
 }
 
-/**
- * Desktop: sidebar on the left.
- * Tablet: top bar + horizontal nav. Phone: top bar + bottom nav. Both open a drawer from the menu button.
- */
 export function AppLayout() {
   const device = useDevice();
   const [menuOpen, setMenuOpen] = useState(false);

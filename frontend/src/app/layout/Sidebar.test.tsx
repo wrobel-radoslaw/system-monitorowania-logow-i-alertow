@@ -16,7 +16,7 @@ describe('Sidebar', () => {
       mainNav()
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Dashboard', 'Logs', 'Alerts', 'Reports', 'AI Analysis']);
+    ).toEqual(['Dashboard', 'Events', 'Alerts', 'Reports', 'AI Analysis']);
   });
 
   it('marks the active item with aria-current="page"', () => {
@@ -26,16 +26,21 @@ describe('Sidebar', () => {
       'aria-current',
       'page',
     );
-    expect(mainNav().getByRole('link', { name: 'Logs' })).not.toHaveAttribute('aria-current');
+    expect(mainNav().getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
   });
 
   it('navigates to the page when a nav item is clicked', async () => {
+    server.use(
+      http.get('*/api/events', () =>
+        HttpResponse.json({ items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 }),
+      ),
+    );
     const { user } = renderRoutes(routes, ['/dashboard']);
 
-    await user.click(mainNav().getByRole('link', { name: 'Logs' }));
+    await user.click(mainNav().getByRole('link', { name: 'Events' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Logs' })).toBeInTheDocument();
-    expect(mainNav().getByRole('link', { name: 'Logs' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
+    expect(mainNav().getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
     expect(mainNav().getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
   });
 
