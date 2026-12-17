@@ -128,7 +128,7 @@ class CriticalFlowBrowserE2ETest(unittest.TestCase):
                 page.goto(f"{self.base_url}/events", wait_until="networkidle")
                 page.get_by_role("button", name="Critical").click()
 
-                event_link = page.locator(f'a[title="{message}"]')
+                event_link = page.locator(f'a[title="{message} ({event_id})"]')
                 event_link.wait_for(state="visible", timeout=10000)
 
                 # 2. Navigate to Alerts view and verify the generated alert is displayed in UI.
@@ -154,7 +154,7 @@ class CriticalFlowBrowserE2ETest(unittest.TestCase):
                 # 3. Return to Logs, open event details, and change status NEW -> ACKNOWLEDGED.
                 nav.get_by_role("link", name="Events").click()
                 page.get_by_role("button", name="Critical").click()
-                event_link = page.locator(f'a[title="{message}"]')
+                event_link = page.locator(f'a[title="{message} ({event_id})"]')
                 event_link.wait_for(state="visible", timeout=10000)
                 event_link.click()
 
