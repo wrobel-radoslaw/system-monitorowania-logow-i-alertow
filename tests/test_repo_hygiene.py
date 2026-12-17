@@ -286,7 +286,7 @@ class DocumentationTests(unittest.TestCase):
             self.assertNotIn("pozostaje niepotwierdzona", readme)
     def test_compose_stage_and_api_dependency_are_documented(self):
         readme = read_text("README.md")
-        self.assertIn("Compose uruchamia PostgreSQL, API, frontend i stub webhooków", readme)
+        self.assertIn("Compose runs PostgreSQL, API, frontend and the webhook stub", readme)
         self.assertIn("GET /api/health", readme)
         self.assertIn("503", readme)
 

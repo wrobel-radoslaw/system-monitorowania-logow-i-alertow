@@ -10,12 +10,14 @@ public sealed record RecordedWebhookCall(
     HttpMethod Method,
     Uri? RequestUri,
     string RawBody,
-    WebhookPayload? Payload
+    WebhookPayload? Payload,
+    DateTimeOffset CalledAtUtc = default
 );
 
 public sealed class WebhookRecorder
 {
     private readonly ConcurrentQueue<RecordedWebhookCall> _calls = new();
+    private readonly ConcurrentQueue<Func<HttpResponseMessage>> _scriptedResponses = new();
     private int _responseStatusCode = (int)HttpStatusCode.OK;
     private int _simulateNetworkFailure;
     private int _simulateTimeout;
@@ -33,13 +35,44 @@ public sealed class WebhookRecorder
         Interlocked.Exchange(ref _simulateTimeout, 0);
     }
 
+    public void EnqueueResponseStatus(HttpStatusCode statusCode)
+    {
+        _scriptedResponses.Enqueue(() => new HttpResponseMessage(statusCode));
+    }
+
+    public void EnqueueTimeout()
+    {
+        _scriptedResponses.Enqueue(() => throw new TaskCanceledException("Simulated webhook timeout."));
+    }
+
+    public void EnqueueNetworkFailure()
+    {
+        _scriptedResponses.Enqueue(() => throw new HttpRequestException("Simulated webhook outage."));
+    }
+
+    internal bool TryDequeueScriptedResponse(out Func<HttpResponseMessage>? factory)
+    {
+        return _scriptedResponses.TryDequeue(out factory);
+    }
+
     public void SimulateNetworkFailure(bool enabled) => Interlocked.Exchange(ref _simulateNetworkFailure, enabled ? 1 : 0);
 
-    public void SimulateTimeout(bool enabled) { Interlocked.Exchange(ref _simulateTimeout, enabled ? 1 : 0); if (enabled) Interlocked.Exchange(ref _simulateNetworkFailure, 0); }
+    public void SimulateTimeout(bool enabled)
+    {
+        Interlocked.Exchange(ref _simulateTimeout, enabled ? 1 : 0);
+        if (enabled)
+        {
+            Interlocked.Exchange(ref _simulateNetworkFailure, 0);
+        }
+    }
 
     public void Clear()
     {
         while (_calls.TryDequeue(out _))
+        {
+        }
+
+        while (_scriptedResponses.TryDequeue(out _))
         {
         }
     }
@@ -91,11 +124,25 @@ public sealed class RecordingWebhookHandler : HttpMessageHandler
             request.Method,
             request.RequestUri,
             rawBody,
-            payload
+            payload,
+            DateTimeOffset.UtcNow
         ));
 
-        if (_recorder.TimeoutEnabled) throw new TaskCanceledException("Simulated webhook timeout.");
-        if (_recorder.NetworkFailureEnabled) throw new HttpRequestException("Simulated webhook outage.");
+        if (_recorder.TryDequeueScriptedResponse(out var scriptedFactory) && scriptedFactory is not null)
+        {
+            return scriptedFactory();
+        }
+
+        if (_recorder.TimeoutEnabled)
+        {
+            throw new TaskCanceledException("Simulated webhook timeout.");
+        }
+
+        if (_recorder.NetworkFailureEnabled)
+        {
+            throw new HttpRequestException("Simulated webhook outage.");
+        }
+
         return new HttpResponseMessage(_recorder.ResponseStatus);
     }
 }
