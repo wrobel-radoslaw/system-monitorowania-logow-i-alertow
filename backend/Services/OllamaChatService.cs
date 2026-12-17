@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using backend.Data;
 using backend.DTOs;
 using backend.Options;
@@ -59,9 +60,19 @@ public sealed class OllamaChatService(
 
         await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
         using var body = await JsonDocument.ParseAsync(stream, cancellationToken: timeout.Token);
-        var reply = body.RootElement.GetProperty("message").GetProperty("content").GetString();
+        if (!body.RootElement.TryGetProperty("message", out var message) ||
+            message.ValueKind != JsonValueKind.Object ||
+            !message.TryGetProperty("content", out var content) ||
+            content.ValueKind != JsonValueKind.String)
+            throw new JsonException("Ollama response is missing message.content.");
+
+        var reply = RemoveThinkBlocks(content.GetString()!);
         if (string.IsNullOrWhiteSpace(reply) || reply.Length > 16_000)
             throw new JsonException("Ollama zwróciła pustą lub zbyt długą odpowiedź.");
         return reply.Trim();
     }
+
+    private static string RemoveThinkBlocks(string content) =>
+        Regex.Replace(content, @"<think\b[^>]*>.*?(?:</think\s*>|\z)", string.Empty,
+            RegexOptions.IgnoreCase | RegexOptions.Singleline).Trim();
 }
