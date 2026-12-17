@@ -1,45 +1,45 @@
-# Opis projektu
+# Project Overview
 
-## Temat
+## Topic
 
-**System monitorowania logów i alertów z maszyn produkcyjnych** — centralny widok zdarzeń z symulowanych maszyn, z filtrowaniem, obsługą statusów i powiadomieniami.
+**Production Machine Log and Alert Monitoring System** — a centralized view of events from simulated machines, with filtering, status handling, and notifications.
 
-## Problem i cel
+## Problem and Goal
 
-Operator powinien mieć jedno miejsce, w którym może sprawdzić zdarzenia pochodzące z kilku maszyn, znaleźć interesujące logi i zobaczyć, które zdarzenia wymagają obsługi. System będzie korzystał z danych syntetycznych, dlatego projekt można uruchomić i zademonstrować bez dostępu do hali produkcyjnej.
+An operator should have a single place to inspect events coming from multiple machines, find relevant logs, and see which events require attention. The system uses synthetic data, so the project can be run and demonstrated without access to a production shop floor.
 
-## Zakres funkcjonalny
+## Functional Scope
 
-- generowanie zdarzeń dla co najmniej trzech symulowanych maszyn;
-- centralny zapis zdarzeń;
-- lista zdarzeń, filtry i podgląd szczegółów;
-- statusy zdarzeń/alertów i reguły generowania alertów;
-- powiadomienia webhook w zakresie określonym w planie;
-- lokalne uruchomienie i demonstracja kompletnego przepływu.
+- event generation for at least three simulated machines;
+- central event storage;
+- event list, filters, and detail view;
+- event/alert statuses and alert generation rules;
+- webhook notifications within the scope defined in the plan;
+- local startup and demonstration of the complete end-to-end flow.
 
-Szczegóły techniczne i kryteria odbioru są określone w kartach Trello oraz uzgadnianym kontrakcie. Ten dokument nie zastępuje kart i nie stwierdza, że wymienione funkcje zostały już zaimplementowane.
+Technical details and acceptance criteria are defined in the Trello cards and the agreed contract. This document does not replace those cards and does not claim that the listed features have already been implemented.
 
-## Odpowiedzialności
+## Responsibilities
 
-| Osoba | Rola | Główny zakres |
+| Person | Role | Primary Scope |
 |---|---|---|
-| Radosław | PM + DevOps/QA | organizacja pracy, środowisko, generator, testy i automatyzacja w przypisanych zadaniach |
-| Viktoriia | Frontend | interfejs dashboardu, filtry i widoki zdarzeń/alertów |
-| Natalia | Backend | model danych, API, zapis i reguły alertów |
+| Radoslaw | PM + DevOps/QA | workflow organization, environment, generator, tests, and automation within assigned tasks |
+| Viktoriia | Frontend | dashboard interface, filters, and event/alert views |
+| Natalia | Backend | data model, API, persistence, and alert rules |
 
-Zadania powinny pozostać w obrębie przypisanych ról. Współpraca jest wymagana przy uzgadnianiu kontraktów oraz odbiorze przepływu end-to-end, nie oznacza jednak przenoszenia odpowiedzialności za implementację między rolami.
+Tasks should remain within the assigned roles. Collaboration is required when agreeing on contracts and verifying the end-to-end flow, but this does not mean transferring implementation responsibility between roles.
 
-## Harmonogram
+## Schedule
 
-| Etap | Termin | Oczekiwany rezultat |
+| Stage | Date | Expected Outcome |
 |---|---|---|
-| Prezentacja planu | 21.10.2026 | przedstawienie tematu, zakresu, ról i harmonogramu; osobna karta na liście `Kalendarz` |
-| M1 | 21.10–04.11.2026 | szkielet i podstawowa architektura |
-| M2 | 04.11–18.11.2026 | zbieranie i przegląd zdarzeń oraz obsługa alertów |
-| M3 | 18.11–02.12.2026 | jakość, stabilizacja i przygotowanie wydania |
+| Plan presentation | 21.10.2026 | presentation of topic, scope, roles, and schedule; separate card in the `Calendar` list |
+| M1 | 21.10–04.11.2026 | skeleton and baseline architecture |
+| M2 | 04.11–18.11.2026 | event collection, browsing, and alert handling |
+| M3 | 18.11–02.12.2026 | quality, stabilization, and release preparation |
 
-Prezentacja nie jest czwartym milestone'em. Szczegółowy porządek zadań i kryteria zamknięcia znajdują się w Trello.
+The presentation is not a fourth milestone. Detailed task ordering and completion criteria are maintained in Trello.
 
-## Granice
+## Boundaries
 
-Projekt jest demonstratorem akademickim. Nie zakłada podłączania prawdziwych maszyn ani budowania infrastruktury klasy produkcyjnej. Funkcje opcjonalne nie mogą opóźniać ukończenia podstawowego przepływu.
+This project is an academic demonstrator. It does not involve connecting real physical machines or building production-grade infrastructure. Optional features must not delay completion of the core flow.

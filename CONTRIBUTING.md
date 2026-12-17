@@ -1,32 +1,32 @@
-# Zasady współpracy
+# Contribution Guidelines
 
-Każda zmiana powinna dotyczyć jednej karty Trello i jej kryteriów akceptacji. Nie zmieniaj wspólnego kontraktu ani zakresu innej osoby bez uzgodnienia.
+Each change should address a single Trello card and its acceptance criteria. Do not modify the shared contract or another team member's scope without prior agreement.
 
-## Branch, PR, review
+## Branch, PR, Review
 
-1. Utwórz gałąź od aktualnego `main`, np. `feat/nazwa`, `fix/nazwa`, `test/nazwa` albo `chore/nazwa`.
-2. Zrób małe commity i wypchnij gałąź.
-3. Otwórz Pull Request do `main`. Opisz kartę, zakres i wykonane testy.
-4. Poproś o review innej osoby. Nie scalaj zmian bezpośrednio do `main`.
+1. Create a branch from the latest `main`, e.g. `feat/name`, `fix/name`, `test/name`, or `chore/name`.
+2. Make small, focused commits and push the branch.
+3. Open a Pull Request targeting `main`. Describe the card, scope, and executed tests.
+4. Request a review from another team member. Do not merge changes directly into `main`.
 
-Ochrona `main` wymaga ustawienia w GitHubie i nie jest weryfikowana przez lokalne testy. Włącz wymagany Pull Request, co najmniej jedno zatwierdzenie oraz kontrole `ci / components`, `ci / compose` i `ci / generator`. GitHub może pokazywać nazwę workflow przed nazwą joba, więc wybierz kontrole odpowiadające tym jobom. Joby `frontend` i `backend` pozostaw niewymagane, dopóki ich kod nie istnieje; wtedy są rzeczywiście pomijane, a nie zaliczane jako wykonane buildy. Po dodaniu kodu uruchom CI i dodaj odpowiednie kontrole do ochrony gałęzi.
+Branch protection on `main` must be configured in GitHub and is not verified by local tests. Enable required Pull Requests, at least one approval, and the `ci / components`, `ci / compose`, and `ci / generator` checks. GitHub may display the workflow name before the job name, so select the checks corresponding to those jobs. Keep the `frontend` and `backend` jobs optional until their code exists; until then they are genuinely skipped rather than counted as passing builds. Once code is added, run CI and add the corresponding checks to branch protection.
 
-## Przed PR
+## Before PR
 
-Dla generatora i higieny repozytorium:
+For the generator and repository hygiene:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-Dla konfiguracji Compose po przygotowaniu `.env`:
+For Compose configuration after preparing `.env`:
 
 ```powershell
 docker compose config --quiet
 ```
 
-W opisie PR podaj rzeczywiste wyniki. Nie oznaczaj pominiętego builda jako zaliczonego. Sprawdź `git diff` i `git status` przed commitem.
+Report actual test results in the PR description. Do not mark a skipped build as passed. Inspect `git diff` and `git status` before committing.
 
-## Konfiguracja lokalna
+## Local Configuration
 
-Nie commituj `.env`, haseł, tokenów ani kluczy. Użyj `.env.example` jako wzoru. Zmienne testowe w CI nie są sekretami produkcyjnymi. Nie wpisuj rzeczywistych danych uwierzytelniających w plikach repozytorium ani logach.
+Do not commit `.env`, passwords, tokens, or keys. Use `.env.example` as a template. Test variables in CI are not production secrets. Never write real credentials into repository files or logs.

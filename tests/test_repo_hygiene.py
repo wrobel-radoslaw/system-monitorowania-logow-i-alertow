@@ -370,9 +370,9 @@ class DocumentationTests(unittest.TestCase):
 
     def test_branch_pr_review_and_branch_protection_are_documented(self):
         contributing = read_text("CONTRIBUTING.md")
-        for phrase in ("Pull Request", "review", "main", "co najmniej jedno zatwierdzenie"):
+        for phrase in ("Pull Request", "review", "main", "at least one approval"):
             self.assertIn(phrase, contributing)
-        self.assertIn("nie jest weryfikowana przez lokalne testy", contributing)
+        self.assertIn("is not verified by local tests", contributing)
 
 
     def test_ai_usage_and_demo_scenario_are_documented(self):

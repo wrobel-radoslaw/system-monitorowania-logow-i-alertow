@@ -1,59 +1,59 @@
-# Backend – System monitorowania logów i alertów
+# Backend – Log and Alert Monitoring System
 
-Minimalne API REST utworzone w technologii **ASP.NET Core Web API (.NET 10)**. Projekt wykorzystuje **Entity Framework Core** oraz **Npgsql** do komunikacji z bazą danych PostgreSQL.
+Minimal REST API built with **ASP.NET Core Web API (.NET 10)**. The project uses **Entity Framework Core** and **Npgsql** to communicate with a PostgreSQL database.
 
-## 1. Wymagania
+## 1. Prerequisites
 
-Przed uruchomieniem projektu należy zainstalować:
+Before running the project, install:
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- Git (jeśli projekt jest pobierany z repozytorium)
+- Git (when cloning from the repository)
 
-Wymagane jest również uruchomienie usługi PostgreSQL z konfiguracji Docker Compose projektu (M1-DEV).
+Running the PostgreSQL service from the project's Docker Compose configuration (M1-DEV) is also required.
 
-## 2. Uruchomienie bazy danych
+## 2. Starting the Database
 
-Przejdź do głównego katalogu repozytorium, w którym znajduje się plik `compose.yaml` lub `docker-compose.yml`.
+Navigate to the repository root directory containing `compose.yaml` or `docker-compose.yml`.
 
-Uruchom usługę PostgreSQL:
+Start the PostgreSQL service:
 
 ```powershell
 docker compose up -d db
 ```
 
-Sprawdź status kontenera:
+Check the container status:
 
 ```powershell
 docker compose ps
 ```
 
-Baza danych powinna mieć status `healthy`.
+The database container should report the `healthy` status.
 
-Sprawdź port udostępniony przez Dockera:
+Check the host port exposed by Docker:
 
 ```powershell
 docker compose port db 5432
 ```
 
-Przykładowy wynik:
+Example output:
 
 ```text
 127.0.0.1:5433
 ```
 
-## 3. Konfiguracja połączenia z bazą danych
+## 3. Database Connection Configuration
 
-Backend pobiera connection string ze zmiennej środowiskowej:
+The backend reads its connection string from the environment variable:
 
 `ConnectionStrings__DefaultConnection`
 
-Nie należy umieszczać hasła do bazy danych bezpośrednio w kodzie źródłowym ani przesyłać go do repozytorium.
+Do not hardcode the database password in source code or commit it to the repository.
 
-W PowerShell ustaw zmienną środowiskową:
+In PowerShell, set the environment variable:
 
 ```powershell
-$dbPassword = Read-Host "Podaj hasło PostgreSQL"
+$dbPassword = Read-Host "Enter PostgreSQL password"
 
 $connectionString = "Host=127.0.0.1;Port=5433;Database=csp;Username=csp;Pass" +
     "word=$dbPassword"
@@ -61,139 +61,139 @@ $connectionString = "Host=127.0.0.1;Port=5433;Database=csp;Username=csp;Pass" +
 $env:ConnectionStrings__DefaultConnection = $connectionString
 ```
 
-Należy zastąpić:
+Replace:
 
-- `5433` – portem zwróconym przez `docker compose port db 5432`,
-- `csp` – nazwą bazy danych i użytkownika zgodną z konfiguracją PostgreSQL,
-- hasło – hasłem użytkownika PostgreSQL.
+- `5433` – with the port returned by `docker compose port db 5432`,
+- `csp` – with the database name and user matching your PostgreSQL configuration,
+- password – with your PostgreSQL user password.
 
-**Ważne:** zmienna ustawiona w ten sposób obowiązuje tylko w aktualnym oknie PowerShell. Backend należy uruchamiać w tym samym oknie terminala.
+**Important:** an environment variable set this way applies only to the current PowerShell session. Run the backend in the same terminal window.
 
-## 4. Tworzenie i aktualizowanie migracji bazy danych
+## 4. Creating and Applying Database Migrations
 
-Projekt wykorzystuje Entity Framework Core do zarządzania schematem bazy danych.
+The project uses Entity Framework Core to manage the database schema.
 
-Przed utworzeniem migracji należy upewnić się, że:
+Before creating a migration, make sure that:
 
-- kontener PostgreSQL jest uruchomiony,
-- zmienna `ConnectionStrings__DefaultConnection` jest ustawiona,
-- polecenia są wykonywane w katalogu `backend`.
+- the PostgreSQL container is running,
+- `ConnectionStrings__DefaultConnection` is set,
+- commands are executed inside the `backend` directory.
 
-### Instalacja narzędzia EF Core
+### Installing the EF Core CLI Tool
 
-Jeśli narzędzie `dotnet-ef` nie jest jeszcze zainstalowane, wykonaj:
+If `dotnet-ef` is not installed yet, run:
 
 ```powershell
 dotnet tool install --global dotnet-ef
 ```
 
-Jeżeli narzędzie jest już zainstalowane, można sprawdzić jego wersję:
+If it is already installed, verify its version:
 
 ```powershell
 dotnet ef --version
 ```
 
-W projekcie musi być również dostępny pakiet `Microsoft.EntityFrameworkCore.Design`. Jeśli nie został wcześniej dodany:
+The `Microsoft.EntityFrameworkCore.Design` package must also be available in the project. If it has not been added yet:
 
 ```powershell
 dotnet add package Microsoft.EntityFrameworkCore.Design
 ```
 
-### Utworzenie migracji
+### Creating a Migration
 
-Przejdź do katalogu `backend`:
+Navigate to the `backend` directory:
 
 ```powershell
 cd backend
 ```
 
-Utwórz nową migrację, np. dla encji `Event`:
+Create a new migration, for example for the `Event` entity:
 
 ```powershell
 dotnet ef migrations add CreateEvents
 ```
 
-Migracja opisuje zmiany w strukturze bazy danych wynikające z konfiguracji encji i `AppDbContext`.
+A migration describes schema changes derived from entity configurations and `AppDbContext`.
 
-Pliki migracji zostaną zapisane w katalogu `Migrations`.
+Migration files are saved in the `Migrations` directory.
 
-### Zastosowanie migracji
+### Applying Migrations
 
-Aby utworzyć lub zaktualizować tabele w bazie PostgreSQL, wykonaj:
+To create or update tables in PostgreSQL, run:
 
 ```powershell
 dotnet ef database update
 ```
 
-Po poprawnym wykonaniu polecenia tabela `events` powinna być dostępna w bazie danych.
+Once completed successfully, the `events` table is available in the database.
 
-### Przydatne polecenia
+### Useful Commands
 
-Wyświetlenie listy migracji:
+List existing migrations:
 
 ```powershell
 dotnet ef migrations list
 ```
 
-Utworzenie kolejnej migracji po zmianie encji:
+Create another migration after modifying an entity:
 
 ```powershell
-dotnet ef migrations add NazwaMigracji
+dotnet ef migrations add MigrationName
 ```
 
-Zastosowanie wszystkich oczekujących migracji:
+Apply all pending migrations:
 
 ```powershell
 dotnet ef database update
 ```
 
-**Ważne:** migracji nie należy tworzyć ponownie przy każdym uruchomieniu aplikacji. Nową migrację tworzy się dopiero po zmianie modelu danych lub konfiguracji encji. W przypadku zwykłego uruchamiania projektu wystarczy zastosować istniejące migracje poleceniem `dotnet ef database update`.
+**Important:** do not recreate migrations every time you start the application. Create a new migration only after changing the data model or entity configuration. For normal startup, applying existing migrations with `dotnet ef database update` is sufficient.
 
-## 5. Uruchomienie backendu
+## 5. Running the Backend
 
-Otwórz katalog `backend` (jeśli nie jesteś już w nim):
+Open the `backend` directory (if you are not already in it):
 
 ```powershell
 cd backend
 ```
 
-Przywróć zależności:
+Restore dependencies:
 
 ```powershell
 dotnet restore
 ```
 
-Zbuduj projekt:
+Build the project:
 
 ```powershell
 dotnet build
 ```
 
-Uruchom aplikację:
+Run the application:
 
 ```powershell
 dotnet run
 ```
 
-Przy aktualnej konfiguracji `launchSettings.json` API jest dostępne pod adresem:
+With the current `launchSettings.json` configuration, the API is available at:
 
 ```text
 http://localhost:5136
 ```
 
-**Uwaga:** backend należy uruchomić w tej samej sesji PowerShell, w której ustawiono zmienną środowiskową z connection stringiem.
+**Note:** run the backend in the same PowerShell session where you set the connection string environment variable.
 
-## 6. Sprawdzenie działania API
+## 6. Verifying the API
 
-### Endpoint Health
+### Health Endpoint
 
-Otwórz adres:
+Open:
 
 [http://localhost:5136/api/health](http://localhost:5136/api/health)
 
-Endpoint sprawdza możliwość nawiązania połączenia z PostgreSQL.
+This endpoint verifies connectivity to PostgreSQL.
 
-Przykładowa odpowiedź przy poprawnym połączeniu:
+Example response when connected:
 
 **HTTP 200 OK**
 
@@ -204,7 +204,7 @@ Przykładowa odpowiedź przy poprawnym połączeniu:
 }
 ```
 
-W przypadku braku połączenia z bazą:
+When the database cannot be reached:
 
 **HTTP 503 Service Unavailable**
 
@@ -215,20 +215,20 @@ W przypadku braku połączenia z bazą:
 }
 ```
 
-### Dokumentacja Swagger
+### Swagger Documentation
 
-Po uruchomieniu backendu otwórz w przeglądarce:
+After starting the backend, open in a browser:
 
 [http://localhost:5136/swagger](http://localhost:5136/swagger)
 
-Endpointy są podzielone na grupy:
+Endpoints are grouped into:
 
-- **Health** – sprawdzanie dostępności API i bazy danych.
-- **Events** – tworzenie nowych zdarzeń.
+- **Health** – API and database availability checks.
+- **Events** – creating and querying events.
 
-### Testowanie POST /api/events
+### Testing POST /api/events
 
-Przykładowe zapytania testowe znajdują się w katalogu:
+Sample test payloads are located in:
 
 ```text
 backend/
@@ -236,118 +236,118 @@ backend/
     ├── ...
 ```
 
-Pliki zawierają przykłady poprawnych i niepoprawnych żądań, które pozwalają sprawdzić działanie walidacji oraz obsługę identyfikatorów zdarzeń.
+These files contain valid and invalid request examples for verifying validation and event identifier handling.
 
-### Oczekiwane odpowiedzi
+### Expected Responses
 
-| Kod HTTP | Znaczenie | Przypadek testowy |
+| HTTP Code | Meaning | Test Case |
 |---|---|---|
-| `201 Created` | Zdarzenie zostało utworzone | Poprawny payload |
-| `400 Bad Request` | Niepoprawne żądanie | Brak wymaganego pola, niepoprawny timestamp, pusty eventId lub niedozwolone dodatkowe pole |
-| `409 Conflict` | Konflikt identyfikatora | Ponowne wysłanie zdarzenia z istniejącym eventId |
+| `201 Created` | Event created | Valid payload |
+| `400 Bad Request` | Invalid request | Missing required field, invalid timestamp, empty `eventId`, or disallowed extra field |
+| `409 Conflict` | Identifier conflict | Resending an event with an existing `eventId` |
 
-W przypadku poprawnego żądania odpowiedź powinna zawierać utworzony obiekt `EventDto`, w tym:
+For a valid request, the response returns the created `EventDto` object, including:
 
-- `eventId` – identyfikator podany przez klienta lub wygenerowany automatycznie,
-- `machineId` – identyfikator urządzenia,
-- `timestamp` – czas zdarzenia w formacie UTC,
-- `severity` – poziom ważności zdarzenia,
-- `code` – kod zdarzenia,
-- `message` – opis zdarzenia,
-- `status` – zawsze `NEW` dla nowo utworzonego zdarzenia.
+- `eventId` – identifier provided by the client or generated automatically,
+- `machineId` – machine identifier,
+- `timestamp` – event timestamp in UTC format,
+- `severity` – event severity level,
+- `code` – event code,
+- `message` – event description,
+- `status` – always `NEW` for a newly created event.
 
-## 7. Rozwiązywanie problemów
+## 7. Troubleshooting
 
-### Błąd połączenia z PostgreSQL
+### PostgreSQL Connection Error
 
-Jeśli endpoint zwraca `503`, sprawdź kolejno:
+If the health endpoint returns `503`, check in order:
 
-1. Czy kontener PostgreSQL działa i ma status `healthy`:
+1. Whether the PostgreSQL container is running and `healthy`:
 
    ```powershell
    docker compose ps
    ```
 
-2. Czy port PostgreSQL jest dostępny:
+2. Whether the PostgreSQL port is reachable:
 
    ```powershell
    Test-NetConnection 127.0.0.1 -Port 5433
    ```
 
-3. Czy zmienna środowiskowa zawiera prawidłowy adres, port, nazwę bazy, użytkownika i hasło:
+3. Whether the environment variable contains the expected host, port, database name, user, and password:
 
    ```powershell
    $env:ConnectionStrings__DefaultConnection -replace ('Pass' + 'word=[^;]*'), ('Pass' + 'word=***')
    ```
 
-### Błąd uwierzytelniania – 28P01
+### Authentication Error – 28P01
 
-Jeżeli PostgreSQL zwraca:
+If PostgreSQL returns:
 
 ```text
 password authentication failed for user "csp"
 ```
 
-oznacza to, że hasło podane w connection stringu nie zgadza się z hasłem użytkownika w bazie.
+the password in the connection string does not match the database user password.
 
-Można ustawić nowe hasło bez usuwania wolumenu i danych:
+You can set a new password without deleting the volume or existing data:
 
 ```powershell
 docker compose exec db psql -U csp -d csp
 ```
 
-Następnie w konsoli PostgreSQL:
+Then in the PostgreSQL prompt:
 
 ```sql
-ALTER USER csp WITH PASSWORD 'NOWE_HASLO';
+ALTER USER csp WITH PASSWORD 'NEW_PASSWORD';
 ```
 
-Wyjdź z konsoli:
+Exit the prompt:
 
 ```text
 \q
 ```
 
-Ustaw takie samo hasło w zmiennej środowiskowej backendu.
+Set the same password in the backend environment variable.
 
-**Uwaga:** zmiana `POSTGRES_PASSWORD` w pliku `.env` nie zmienia automatycznie hasła użytkownika w już zainicjalizowanej bazie danych. Dane PostgreSQL są przechowywane w wolumenie Dockera.
+**Note:** changing `POSTGRES_PASSWORD` in `.env` does not automatically update the user password in an already initialized database. PostgreSQL data is persisted in a Docker volume.
 
-### Błąd związany z migracjami
+### Migration Error
 
-Jeśli aplikacja zgłasza problem z brakującą tabelą `events`, sprawdź, czy migracja została zastosowana:
+If the application reports a missing `events` table, check whether migrations have been applied:
 
 ```powershell
 dotnet ef migrations list
 ```
 
-Następnie wykonaj:
+Then apply them:
 
 ```powershell
 dotnet ef database update
 ```
 
-Jeśli polecenie `dotnet ef` nie jest rozpoznawane, sprawdź instalację narzędzia `dotnet-ef`.
+If `dotnet ef` is not recognized, verify that the `dotnet-ef` tool is installed.
 
-## 8. Zatrzymanie usług
+## 8. Stopping Services
 
-Aby zatrzymać kontener PostgreSQL:
+To stop the PostgreSQL container:
 
 ```powershell
 docker compose stop db
 ```
 
-Aby ponownie go uruchomić:
+To start it again:
 
 ```powershell
 docker compose start db
 ```
 
-Zatrzymanie kontenera nie usuwa danych zapisanych w wolumenie.
+Stopping the container preserves data stored in the volume.
 
-## Wczesne ostrzeganie i raporty AI
+## Early Warning and AI Reports
 
-Detektor analizuje osobno dla każdej maszyny pełne okna UTC o długości 60 sekund. Wymaga pięciu poprzedzających okien baseline z zaobserwowaną aktywnością maszyny oraz dwóch kolejnych okien powyżej progu. Przy powtarzających się WARN i brakującym oknie baseline tworzy ocenę `INSUFFICIENT_DATA`, która nie potwierdza degradacji; jej raport jawnie opisuje brak danych, a nieznane baseline i próg są zwracane jako `null`. Parametry domyślne można zmienić przez `EarlyWarning__WindowSeconds`, `EarlyWarning__BaselineWindowCount`, `EarlyWarning__RequiredConsecutiveWindows`, `EarlyWarning__ThresholdAdditive`, `EarlyWarning__ThresholdMultiplier` i `EarlyWarning__RuleVersion`.
+The detector analyzes complete 60-second UTC windows separately per machine. It requires five preceding baseline windows with observed machine activity and two consecutive windows above the threshold. When repeated `WARN` events occur with an incomplete baseline, it creates an `INSUFFICIENT_DATA` assessment that does not confirm degradation; its report explicitly documents the missing data, and unknown baseline and threshold values are returned as `null`. Default parameters can be overridden via `EarlyWarning__WindowSeconds`, `EarlyWarning__BaselineWindowCount`, `EarlyWarning__RequiredConsecutiveWindows`, `EarlyWarning__ThresholdAdditive`, `EarlyWarning__ThresholdMultiplier`, and `EarlyWarning__RuleVersion`.
 
-Raport jest generowany przez endpoint zgodny z API OpenAI Chat Completions. Ustaw zmienne środowiskowe `Ai__Endpoint`, `Ai__Model` i `Ai__ApiKey` (w Docker Compose: `AI_ENDPOINT`, `AI_MODEL`, `AI_API_KEY`). Każda wersja raportu zapisuje migawkę ograniczonych dowodów użytych przy generowaniu. Gdy provider nie jest skonfigurowany lub zwróci niepoprawną odpowiedź, epizod pozostaje dostępny, a raport zapisuje status `UNAVAILABLE` albo `GENERATION_FAILED`.
+Reports are generated through an OpenAI Chat Completions-compatible HTTP endpoint. Configure `Ai__Endpoint`, `Ai__Model`, and `Ai__ApiKey` (in Docker Compose: `AI_ENDPOINT`, `AI_MODEL`, `AI_API_KEY`). Each report version stores a snapshot of the bounded evidence used during generation. When the provider is unconfigured or returns an invalid response, the episode remains accessible and the report records status `UNAVAILABLE` or `GENERATION_FAILED`.
 
-Odczyt epizodów i raportów jest dostępny przez `GET /api/early-warnings`, `GET /api/early-warnings/{episodeId}`, `GET /api/early-warnings/{episodeId}/reports` oraz `GET /api/early-warnings/{episodeId}/reports/{version}`.
+Episodes and reports are retrieved via `GET /api/early-warnings`, `GET /api/early-warnings/{episodeId}`, `GET /api/early-warnings/{episodeId}/reports`, and `GET /api/early-warnings/{episodeId}/reports/{version}`.
