@@ -49,6 +49,7 @@ public sealed class LocalAgentChatTests(ApiTestFactory factory) : IAsyncLifetime
     [InlineData("{\"messages\":[null]}")]
     [InlineData("{\"messages\":[{\"role\":\"system\",\"content\":\"x\"}]}")]
     [InlineData("{\"messages\":[{\"role\":\"user\",\"content\":\"\"}]}")]
+    [InlineData("""{"messages":[{"role":"user","content":"   "}]}""")]
     [InlineData("{\"messages\":[{\"role\":\"assistant\",\"content\":\"x\"}]}")]
     public async Task Chat_RejectsInvalidHistory(string json)
     {
@@ -56,6 +57,35 @@ public sealed class LocalAgentChatTests(ApiTestFactory factory) : IAsyncLifetime
             new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("null")]
+    [InlineData("\"invalid\"")]
+    [InlineData("{")]
+    public async Task Chat_MapsNonObjectOrMalformedOllamaJsonTo503(string responseJson)
+    {
+        factory.OllamaStub.SetResponse(responseJson);
+
+        var response = await _client.PostAsJsonAsync("/api/chat", new
+        {
+            messages = new[] { new { role = "user", content = "Show status" } }
+        });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-json")]
+    public async Task Chat_RejectsEmptyOrMalformedRequestJson(string json)
+    {
+        var response = await _client.PostAsync("/api/chat",
+            new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.StartsWith("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]

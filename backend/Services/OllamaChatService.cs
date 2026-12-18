@@ -19,7 +19,8 @@ public sealed class OllamaChatService(
 
     public async Task<string> ReplyAsync(IReadOnlyCollection<ChatMessage> messages, CancellationToken cancellationToken)
     {
-        var since = DateTime.UtcNow.AddHours(-24);
+        var nowUtc = DateTime.UtcNow;
+        var since = nowUtc.AddHours(-24);
         var episodes = await db.EarlyWarningEpisodes.AsNoTracking()
             .Where(e => e.Status == "OPEN" || e.Status == "INSUFFICIENT_DATA")
             .OrderByDescending(e => e.LastUpdatedAt).Take(10)
@@ -32,7 +33,8 @@ public sealed class OllamaChatService(
             .Select(a => new { a.AlertId, a.MachineId, a.RuleName, a.Severity, a.TriggeredAt, a.DeliveryStatus })
             .ToListAsync(cancellationToken);
 
-        var eventStats = await db.Events.AsNoTracking().Where(e => e.Timestamp >= since)
+        var eventStats = await db.Events.AsNoTracking()
+            .Where(e => e.Timestamp >= since && e.Timestamp <= nowUtc)
             .GroupBy(e => e.Severity)
             .Select(group => new { severity = group.Key, count = group.Count() })
             .ToListAsync(cancellationToken);
@@ -60,7 +62,8 @@ public sealed class OllamaChatService(
 
         await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
         using var body = await JsonDocument.ParseAsync(stream, cancellationToken: timeout.Token);
-        if (!body.RootElement.TryGetProperty("message", out var message) ||
+        if (body.RootElement.ValueKind != JsonValueKind.Object ||
+            !body.RootElement.TryGetProperty("message", out var message) ||
             message.ValueKind != JsonValueKind.Object ||
             !message.TryGetProperty("content", out var content) ||
             content.ValueKind != JsonValueKind.String)

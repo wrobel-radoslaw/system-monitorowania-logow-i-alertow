@@ -453,12 +453,17 @@ components:
           type: array
           minItems: 1
           maxItems: 30
+          description: Ostatnia wiadomość musi mieć rolę user.
           items:
             type: object
             required: [role, content]
             properties:
               role: {type: string, enum: [user, assistant]}
-              content: {type: string, minLength: 1, maxLength: 4000}
+              content:
+                type: string
+                minLength: 1
+                maxLength: 4000
+                description: Treść nie może składać się wyłącznie z białych znaków.
     ChatReply:
       type: object
       required: [reply]

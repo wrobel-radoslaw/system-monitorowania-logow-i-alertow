@@ -226,6 +226,23 @@ app.Use(async (context, next) =>
     }
 });
 
+// Minimal API body-binding failures can return an empty 400 response before
+// the endpoint runs. Normalize those chat errors to the documented contract.
+app.Use(async (context, next) =>
+{
+    await next();
+
+    if (context.Request.Path == "/api/chat" &&
+        context.Response.StatusCode == StatusCodes.Status400BadRequest &&
+        !context.Response.HasStarted &&
+        context.Response.ContentLength is null or 0)
+    {
+        context.Response.Clear();
+        await ApiProblem(StatusCodes.Status400BadRequest, "Bad Request",
+            "Nieprawidłowy lub pusty JSON żądania.").ExecuteAsync(context);
+    }
+});
+
 // Swagger
 if (app.Environment.IsDevelopment())
 {
