@@ -14,11 +14,10 @@ The frontend is built in parallel with the backend. Tests and local dev must wor
   (`shared/test/browser.ts`).
 - Browser mocks run only when `import.meta.env.DEV && VITE_USE_MOCKS === 'true'` (`main.tsx`). The
   import is dropped from production builds.
-- Pages whose API does not exist yet use static `mocks/fake-data.ts`. These are imported
-  directly, so they **are** in production builds.
-- Once a page is connected to the backend, its mocks and fake data are deleted and it uses only
-  real API data, also with `VITE_USE_MOCKS=true` (done for Events and Alerts). Its tests stub the
-  HTTP answers inline in each test file.
+- Dashboard and AI Analysis screens that do not have a live backend data path use static
+  `mocks/fake-data.ts`; these modules are imported directly and are present in production builds.
+- Events, Alerts, and Reports use the live backend API. Their tests stub HTTP responses inline;
+  they do not switch these views to fake production data when `VITE_USE_MOCKS=true`.
 
 ## Consequences
 

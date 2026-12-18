@@ -15,9 +15,10 @@ light themes and has to work on desktop, tablet and phone.
 - Theme via `data-theme` on `<html>`. Dark is the default; the choice is saved in `localStorage`
   and applied by an inline script in `index.html` before first paint.
 - Shared UI components live in `shared/ui/` (Button, Card, Badge, Table, Tabs, ...).
-- Layout by `useDevice` (`shared/lib/useDevice.ts`): ≥1024px sidebar, 768–1023px top bar +
-  drawer, <768px top bar + bottom nav, with cards instead of tables. Pure style changes use
-  Tailwind's `md:`/`lg:`.
+- Layout by `useDevice` (`shared/lib/useDevice.ts`): >=1024px uses a fixed sidebar; 768-1023px
+  uses a top bar, horizontal main navigation, and a slide-out drawer; <768px uses a top bar and
+  drawer navigation. There is no mobile bottom navigation. Pure style changes use Tailwind's
+  responsive variants.
 
 ## Consequences
 

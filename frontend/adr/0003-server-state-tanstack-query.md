@@ -15,8 +15,8 @@ updates after mutations.
   (e.g. `events/api/events-api.ts`, `events/api/event-keys.ts`), and one hook per use case in
   `hooks/` (`useEvents`, `useEvent`, `useCreateEvent`, `useEditEventStatus`). Pages and
   components call only these hooks, never `useQuery`/`useMutation` directly.
-- Query keys: `['events', 'list', query]`, `['events', 'detail', id]`, `['health']`.
-  `eventKeys.lists()` invalidates every list at once.
+- Query keys are defined in each feature's `api/` directory. They cover event lists/details, alerts, health, early-warning episodes, report histories, and individual report versions.
+- `eventKeys.lists()` invalidates every cached event list at once.
 - Mutations update the detail cache with `setQueryData` and invalidate the lists.
 - TanStack Query Devtools are mounted in `app/providers.tsx` (development builds only).
 - UI state (filters, page) lives in the URL (ADR-0006); local state in `useState`.

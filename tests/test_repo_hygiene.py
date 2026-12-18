@@ -156,7 +156,7 @@ class ComposeTests(unittest.TestCase):
     def test_password_must_be_supplied_and_example_is_development_only(self):
         self.assertIn("${POSTGRES_PASSWORD:?", self.compose)
         self.assertEqual(self.env["POSTGRES_PASSWORD"], "change-me-dev-only")
-        self.assertIn("nie na produkcję", read_text(".env.example"))
+        self.assertIn("Do not use these values in production", read_text(".env.example"))
 
     def test_env_example_matches_compose(self):
         self.assertEqual(set(self.env), ENV_KEYS)
