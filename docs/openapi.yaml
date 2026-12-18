@@ -1,27 +1,26 @@
 openapi: 3.1.0
 
 info:
-  title: System monitorowania logów i alertów API
+  title: Production Machine Log and Alert Monitoring API
   version: 1.0.0
   description: |
-    Wspólny kontrakt API dla backendu, frontendu, generatora zdarzeń,
-    systemu alertów i testów automatycznych.
+    Shared API contract for the backend, frontend, event generator, alerting subsystem, and automated tests.
 
 servers:
   - url: http://localhost:5136
-    description: Środowisko lokalne
+    description: Local development environment
 
 tags:
   - name: Health
-    description: Stan API i bazy danych
+    description: API and database health
   - name: Events
-    description: Zarządzanie zdarzeniami
+    description: Event management
   - name: Alerts
-    description: Informacje o alertach
+    description: Alert information
   - name: AI
-    description: Czat asystenta AI oparty o dane systemu
+    description: AI assistant chat grounded in system data
   - name: Early warnings
-    description: Epizody wczesnego ostrzegania i asynchronicznie generowane raporty AI
+    description: Early-warning episodes and asynchronously generated AI reports
 
 paths:
 
@@ -29,17 +28,17 @@ paths:
     get:
       tags:
         - Health
-      summary: Sprawdza dostępność API i bazy danych
+      summary: Check API and database availability
       operationId: getHealth
       responses:
         '200':
-          description: API i baza danych są dostępne
+          description: The API and database are available
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthDto'
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/json:
               schema:
@@ -49,7 +48,7 @@ paths:
     post:
       tags:
         - Events
-      summary: Tworzy nowe zdarzenie
+      summary: Create a new event
       operationId: createEvent
       requestBody:
         required: true
@@ -65,10 +64,10 @@ paths:
               message: Pressure exceeded threshold
       responses:
         '201':
-          description: Zdarzenie zostało utworzone
+          description: The event was created
           headers:
             Location:
-              description: Adres utworzonego zdarzenia
+              description: URI of the created event
               schema:
                 type: string
           content:
@@ -84,19 +83,19 @@ paths:
                 message: Pressure exceeded threshold
                 status: NEW
         '400':
-          description: Nieprawidłowe dane wejściowe
+          description: Invalid request payload
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '409':
-          description: Zdarzenie o podanym eventId już istnieje
+          description: An event with the supplied eventId already exists
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema:
@@ -105,7 +104,7 @@ paths:
     get:
       tags:
         - Events
-      summary: Pobiera listę zdarzeń
+      summary: List events
       operationId: getEvents
       parameters:
         - name: machineId
@@ -113,7 +112,7 @@ paths:
           required: false
           schema:
             type: string
-          description: Filtr identyfikatora maszyny
+          description: Filter by machine identifier
 
         - name: severity
           in: query
@@ -130,7 +129,7 @@ paths:
         - name: from
           in: query
           required: false
-          description: Początek zakresu czasu (włącznie)
+          description: Inclusive start of the time range
           schema:
             type: string
             format: date-time
@@ -138,7 +137,7 @@ paths:
         - name: to
           in: query
           required: false
-          description: Koniec zakresu czasu (wyłącznie)
+          description: Exclusive end of the time range
           schema:
             type: string
             format: date-time
@@ -146,7 +145,7 @@ paths:
         - name: page
           in: query
           required: false
-          description: Numer strony, zaczynając od 1
+          description: Page number, starting at 1
           schema:
             type: integer
             minimum: 1
@@ -155,7 +154,7 @@ paths:
         - name: pageSize
           in: query
           required: false
-          description: Liczba elementów na stronie
+          description: Number of items per page
           schema:
             type: integer
             minimum: 1
@@ -164,19 +163,19 @@ paths:
 
       responses:
         '200':
-          description: Lista zdarzeń
+          description: Event list
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedEventsDto'
         '400':
-          description: Nieprawidłowe parametry filtrowania lub stronicowania
+          description: Invalid filter or pagination parameters
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema:
@@ -186,7 +185,7 @@ paths:
     get:
       tags:
         - Events
-      summary: Pobiera pojedyncze zdarzenie
+      summary: Get an event by identifier
       operationId: getEventById
       parameters:
         - name: eventId
@@ -196,19 +195,19 @@ paths:
             type: string
       responses:
         '200':
-          description: Znalezione zdarzenie
+          description: The requested event
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/EventDto'
         '404':
-          description: Zdarzenie nie istnieje
+          description: The event does not exist
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema:
@@ -218,7 +217,7 @@ paths:
     patch:
       tags:
         - Events
-      summary: Zmienia status zdarzenia
+      summary: Update an event status
       operationId: changeEventStatus
       parameters:
         - name: eventId
@@ -237,7 +236,7 @@ paths:
               status: ACKNOWLEDGED
       responses:
         '200':
-          description: Status został zmieniony
+          description: The event status was updated
           content:
             application/json:
               schema:
@@ -251,25 +250,25 @@ paths:
                 message: Pressure exceeded threshold
                 status: ACKNOWLEDGED
         '400':
-          description: Nieprawidłowe dane lub niedozwolony status
+          description: Invalid request or unsupported status transition
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '404':
-          description: Zdarzenie nie istnieje
+          description: The event does not exist
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '409':
-          description: Status zdarzenia zmienił się od czasu odczytu
+          description: The event status has changed since it was read
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema:
@@ -279,11 +278,11 @@ paths:
     get:
       tags:
         - Alerts
-      summary: Pobiera listę wygenerowanych alertów
+      summary: List generated alerts
       operationId: getAlerts
       responses:
         '200':
-          description: Lista alertów
+          description: Alert list
           content:
             application/json:
               schema:
@@ -291,7 +290,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/AlertDto'
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema:
@@ -300,7 +299,7 @@ paths:
   /api/chat:
     post:
       tags: [AI]
-      summary: Odpowiada na pytanie na podstawie historii rozmowy i danych systemu
+      summary: Answer a question using conversation history and system data
       operationId: chatWithAssistant
       requestBody:
         required: true
@@ -309,20 +308,20 @@ paths:
             schema: {$ref: '#/components/schemas/ChatRequest'}
             example:
               messages:
-                - {role: user, content: Co oznacza wzrost błędów 5xx?}
+                - {role: user, content: "What does an increase in HTTP 5xx errors mean?"}
       responses:
         '200':
-          description: Odpowiedź asystenta AI
+          description: AI assistant response
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ChatReply'}
         '400':
-          description: Nieprawidłowa historia rozmowy
+          description: Invalid conversation history
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
         '503':
-          description: Usługa asystenta AI (Ollama) jest niedostępna lub zwróciła błąd
+          description: The AI assistant service (Ollama) is unavailable or returned an error
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
@@ -330,19 +329,19 @@ paths:
   /api/early-warnings:
     get:
       tags: [Early warnings]
-      summary: Pobiera wykryte epizody wczesnego ostrzegania
-      description: Zwraca epizody od najnowszego. Pusta lista oznacza, że nie wykryto epizodów.
+      summary: List detected early-warning episodes
+      description: Returns episodes ordered from newest to oldest. An empty list means no episodes have been detected.
       operationId: getEarlyWarnings
       responses:
         '200':
-          description: Epizody posortowane od najnowszego
+          description: Episodes ordered from newest to oldest
           content:
             application/json:
               schema:
                 type: array
                 items: {$ref: '#/components/schemas/EarlyWarningDto'}
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
@@ -350,23 +349,23 @@ paths:
   /api/early-warnings/{episodeId}:
     get:
       tags: [Early warnings]
-      summary: Pobiera szczegóły epizodu
+      summary: Get episode details
       operationId: getEarlyWarningById
       parameters:
         - $ref: '#/components/parameters/EpisodeId'
       responses:
         '200':
-          description: Szczegóły epizodu
+          description: Episode details
           content:
             application/json:
               schema: {$ref: '#/components/schemas/EarlyWarningDto'}
         '404':
-          description: Epizod nie istnieje
+          description: The episode does not exist
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
@@ -374,30 +373,27 @@ paths:
   /api/early-warnings/{episodeId}/reports:
     get:
       tags: [Early warnings]
-      summary: Pobiera historię wersji raportów epizodu
+      summary: Get an episode report version history
       description: |-
-        Raporty są zwracane rosnąco po wersji. Statusy oznaczają: GENERATION_PENDING — oczekuje w kolejce,
-        GENERATING — trwa generowanie, READY — gotowy raport, GENERATION_FAILED — generowanie zakończyło się błędem,
-        UNAVAILABLE — dostawca AI nie jest skonfigurowany. Wyłącznie READY oznacza gotowy raport.
-        Przy błędzie treść raportu nie jest zapisywana; przy niedostępności dostawcy pól treści nie ma.
+        Reports are returned in ascending version order. Statuses mean: GENERATION_PENDING: queued; GENERATING: generation is in progress; READY: report is complete; GENERATION_FAILED: generation failed; UNAVAILABLE: the AI provider is not configured. Only READY represents a completed report. Failed reports do not contain generated content; unavailable reports have no narrative fields.
       operationId: getEarlyWarningReports
       parameters:
         - $ref: '#/components/parameters/EpisodeId'
       responses:
         '200':
-          description: Historia raportów; pusta lista oznacza, że dla epizodu nie utworzono jeszcze wersji
+          description: Report history; an empty list means that no report version has been created for this episode
           content:
             application/json:
               schema:
                 type: array
                 items: {$ref: '#/components/schemas/EarlyWarningReportDto'}
         '404':
-          description: Epizod nie istnieje
+          description: The episode does not exist
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
@@ -405,12 +401,9 @@ paths:
   /api/early-warnings/{episodeId}/reports/{version}:
     get:
       tags: [Early warnings]
-      summary: Pobiera wskazaną wersję raportu epizodu
+      summary: Get a specific episode report version
       description: |-
-        Zwraca wersję również podczas generowania lub po jego niepowodzeniu. Statusy GENERATION_PENDING i GENERATING
-        oznaczają pracę w toku, READY oznacza gotowy raport, GENERATION_FAILED — błąd generowania,
-        a UNAVAILABLE — brak konfiguracji dostawcy AI. Tylko READY zawiera gotowy raport.
-        Przy GENERATION_FAILED szczegóły są w errorMessage; przy UNAVAILABLE raport nie zawiera treści.
+        Returns the report version while generation is in progress or after it fails. GENERATION_PENDING and GENERATING indicate work in progress; READY indicates a completed report; GENERATION_FAILED indicates a generation error; and UNAVAILABLE indicates that the AI provider is not configured. Only READY contains generated content. For GENERATION_FAILED, details are returned in errorMessage; UNAVAILABLE reports contain no narrative content.
       operationId: getEarlyWarningReportVersion
       parameters:
         - $ref: '#/components/parameters/EpisodeId'
@@ -420,17 +413,17 @@ paths:
           schema: {type: integer, format: int32}
       responses:
         '200':
-          description: Wersja raportu wraz z aktualnym statusem generowania
+          description: Report version and current generation status
           content:
             application/json:
               schema: {$ref: '#/components/schemas/EarlyWarningReportDto'}
         '404':
-          description: Epizod lub wersja raportu nie istnieje
+          description: The episode or report version does not exist
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
         '503':
-          description: Baza danych jest niedostępna
+          description: The database is unavailable
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
@@ -453,7 +446,7 @@ components:
           type: array
           minItems: 1
           maxItems: 30
-          description: Ostatnia wiadomość musi mieć rolę user.
+          description: The final message must have the user role.
           items:
             type: object
             required: [role, content]
@@ -463,7 +456,7 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 4000
-                description: Treść nie może składać się wyłącznie z białych znaków.
+                description: The content must not consist only of whitespace.
     ChatReply:
       type: object
       required: [reply]
@@ -506,14 +499,14 @@ components:
         eventId:
           type: string
           minLength: 1
-          description: Opcjonalny identyfikator zdarzenia
+          description: Optional event identifier
         machineId:
           type: string
           minLength: 1
         timestamp:
           type: string
           format: date-time
-          description: Data i czas zdarzenia w ISO 8601 ze strefą czasową
+          description: Event date and time in ISO 8601 format with a time-zone offset
           examples:
             - '2026-11-02T20:30:00Z'
         severity:
@@ -562,10 +555,10 @@ components:
       properties:
         expectedStatus:
           $ref: '#/components/schemas/EventStatus'
-          description: Status oczekiwany przed aktualizacją
+          description: Expected status before the update
         status:
           $ref: '#/components/schemas/EventStatus'
-          description: Docelowy status zdarzenia
+          description: Target event status
 
     PaginatedEventsDto:
       type: object
@@ -653,8 +646,8 @@ components:
       type: object
       additionalProperties: false
       description: |
-        Payload wysyłany do zewnętrznego odbiorcy po wygenerowaniu alertu.
-        Nie zawiera wewnętrznego statusu dostarczenia webhooka.
+        Payload sent to an external receiver when an alert is triggered.
+        It does not include internal webhook delivery status.
       required:
         - alertId
         - eventId
@@ -716,18 +709,18 @@ components:
           format: uri-reference
         code:
           type: string
-          description: Stabilny kod błędu API
+          description: Stable API error code
           enum: [BAD_REQUEST, NOT_FOUND, CONFLICT, SERVICE_UNAVAILABLE, HTTP_ERROR]
       example:
         type: https://www.rfc-editor.org/rfc/rfc9110.html#name-409-conflict
         title: Conflict
         status: 409
-        detail: Status zdarzenia został wcześniej zmieniony.
+        detail: The event status was changed by another request.
         code: CONFLICT
 
     EarlyWarningDto:
       type: object
-      description: Epizod wykryty przez regułę wczesnego ostrzegania wraz z metrykami okien i zdarzeniami źródłowymi.
+      description: An episode detected by the early-warning rule, including window metrics and source events.
       example:
         episodeId: 7a5d9bb8-3d4c-4c0d-9cb8-8ebf70df2101
         machineId: press-01
@@ -767,7 +760,7 @@ components:
         status:
           type: string
           enum: [OPEN, CLOSED, INSUFFICIENT_DATA]
-          description: INSUFFICIENT_DATA oznacza ocenę niepotwierdzoną z powodu niewystarczającej historii bazowej.
+          description: INSUFFICIENT_DATA indicates an unconfirmed assessment caused by insufficient baseline history.
         startedAt: {type: string, format: date-time}
         detectedAt: {type: string, format: date-time}
         lastUpdatedAt: {type: string, format: date-time}
@@ -796,15 +789,15 @@ components:
 
     EarlyWarningReportDto:
       type: object
-      description: Wersjonowany raport AI. Treść jest gotowa wyłącznie przy statusie READY.
+      description: A versioned AI report. Generated content is available only when the status is READY.
       examples:
         -
             episodeId: ew-press-01-20261215T102000Z
             version: 1
             status: READY
-            summary: Wzrost liczby ostrzeżeń wskazuje na możliwą niestabilność procesu.
-            hypotheses: [Niestabilność ciśnienia w układzie]
-            recommendedChecks: [Sprawdź trend ciśnienia i zawór regulacyjny]
+            summary: A rising number of warnings may indicate process instability.
+            hypotheses: ["Pressure instability in the system"]
+            recommendedChecks: ["Inspect the pressure trend and control valve"]
             dataLimitations: []
             createdAt: '2026-12-15T10:20:01Z'
             errorMessage: null
@@ -837,20 +830,20 @@ components:
           enum: [GENERATION_PENDING, GENERATING, READY, GENERATION_FAILED, UNAVAILABLE]
         summary:
           type: [string, 'null']
-          description: Podsumowanie tylko po poprawnym wygenerowaniu; null dla błędu, brak konfiguracji lub generowania w toku.
+          description: Summary is populated only after successful generation; it is null on failure, when the provider is unavailable, or while generation is in progress.
         hypotheses:
           type: array
-          description: Hipotezy zwrócone w gotowym raporcie; pusta lista przed zakończeniem generowania lub po błędzie.
+          description: Hypotheses returned in a completed report; the array is empty while generation is pending or after a failure.
           items: {type: string}
         recommendedChecks:
           type: array
-          description: Zalecane kontrole zwrócone w gotowym raporcie.
+          description: Recommended checks returned in a completed report.
           items: {type: string}
         dataLimitations:
           type: array
-          description: Ograniczenia danych uwzględnione w gotowym raporcie.
+          description: Data limitations included in a completed report.
           items: {type: string}
         createdAt: {type: string, format: date-time}
         errorMessage:
           type: [string, 'null']
-          description: Szczegóły błędu przy GENERATION_FAILED; null w pozostałych stanach.
+          description: Error details for GENERATION_FAILED; null in all other states.

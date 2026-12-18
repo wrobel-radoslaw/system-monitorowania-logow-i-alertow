@@ -5,8 +5,7 @@
 
 ## Context
 
-The backend returns errors as RFC 7807 ProblemDetails, with text in Polish. The UI is in English.
-The backend has no CORS setup.
+The backend returns errors using the RFC 7807 ProblemDetails shape. The operator UI is in English and maps supported HTTP statuses to user-facing messages rather than rendering raw server details. The backend has no CORS setup for local development.
 
 ## Decision
 

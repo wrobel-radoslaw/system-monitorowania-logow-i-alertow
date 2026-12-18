@@ -1,6 +1,6 @@
 # Event generator and webhook stub
 
-Details moved from the main README. A short usage summary for running in a container is in the [README](../README.md#generating-events).
+Details moved from the main README. A short usage summary for running in a container is in the [README](../README.md#event-generator).
 
 Commands that start with `python ...` work as written when the interpreter is called `python` (Windows). On Linux and macOS, use `python3`. The `docker compose --profile generator run --rm event-generator ...` variant needs no Python on your machine and behaves the same on every system. You can pass the API address with `--api-url` instead of the `API_URL` environment variable.
 

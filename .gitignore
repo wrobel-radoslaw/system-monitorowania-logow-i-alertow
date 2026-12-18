@@ -1,11 +1,11 @@
-# Sekrety i lokalna konfiguracja
+# Secrets and local configuration
 .env
 .env.*
 !.env.example
 appsettings.Local.json
 secrets.json
 
-# System i edytory
+# Operating system and editor files
 .DS_Store
 Thumbs.db
 Desktop.ini
@@ -60,7 +60,7 @@ ENV/
 .coverage
 htmlcov/
 
-# Dane runtime, logi i kopie lokalne
+# Runtime data, logs, and local backups
 *.db
 *.db-shm
 *.db-wal

@@ -1,18 +1,18 @@
-# Przygotowanie lokalnego repozytorium
+# Repository Setup
 
-## Wymagania na etapie bazowym
+This guide describes how to obtain the repository and prepare a local development environment for the current full-stack application.
 
-Do pobrania repozytorium i rozpoczęcia pracy z Git potrzebujesz:
+## Prerequisites
 
-- Gita;
-- dostępu do prywatnego repozytorium GitHub;
-- edytora obsługującego UTF-8 i `.editorconfig` (np. Visual Studio Code, Visual Studio lub JetBrains Rider).
+- Git and access to the repository.
+- Docker with Docker Compose v2 for the complete stack.
+- Python 3.12+ for host-side generator, repository, and browser E2E commands.
+- .NET 10 SDK for backend development and API integration tests.
+- Node.js 22 for frontend development and tests.
 
-Wersje SDK i polecenia budowania konkretnych komponentów zostaną opisane w odpowiednich zadaniach, gdy szkielet tych komponentów będzie realizowany. Na etapie bazowym nie trzeba inicjalizować .NET, Node.js, Pythona ani Dockera dla aplikacji.
+The API and frontend can be run in containers; host SDKs are optional when using the Compose stack only.
 
-## Pierwsze pobranie
-
-Po wypchnięciu bazowych plików na GitHub sklonuj repozytorium:
+## Clone or update the repository
 
 ```powershell
 Set-Location "$env:USERPROFILE\Documents\GitHub"
@@ -20,42 +20,50 @@ git clone https://github.com/wrobel-radoslaw/system-monitorowania-logow-i-alerto
 Set-Location .\system-monitorowania-logow-i-alertow
 ```
 
-Jeżeli repozytorium zostało już sklonowane, nie klonuj go ponownie. Wejdź do istniejącego katalogu i pobierz aktualne zmiany:
+For an existing clone:
 
 ```powershell
 git checkout main
-git pull origin main
+git pull --ff-only origin main
 ```
 
-## Konfiguracja tożsamości Git
+## Configure the local environment
 
-Sprawdź lokalną konfigurację:
+Create `.env` from the tracked example:
 
 ```powershell
-git config user.name
-git config user.email
+Copy-Item .env.example .env
 ```
 
-Jeżeli brakuje danych, skonfiguruj je dla tego repozytorium:
+Set a non-empty local `POSTGRES_PASSWORD`. Keep the `.env` file out of Git. The default AI report configuration is intentionally inactive until `AI_API_KEY` is supplied. The local chat endpoint separately uses `OLLAMA_URL`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT_SECONDS`.
+
+The example defaults publish the API, frontend, and webhook stub on `127.0.0.1`. PostgreSQL uses a Docker-assigned host port and is not published on a fixed port.
+
+## Start and verify the application
 
 ```powershell
-git config user.name "Imię Nazwisko"
-git config user.email "adres-powiązany-z-kontem@example.com"
+docker compose up --build -d
+docker compose ps
 ```
 
-Użyj własnych danych. Nie zapisuj tokenów ani haseł w plikach projektu.
-
-## Rozpoczęcie zadania
+Wait for `db`, `api`, and `webhook-stub` to become healthy. Verify the API with:
 
 ```powershell
-git checkout main
-git pull origin main
-git checkout -b feat/krotki-opis-zadania
-git status
+Invoke-WebRequest http://127.0.0.1:5136/api/health
 ```
 
-Nazwij gałąź zgodnie z zasadami w `CONTRIBUTING.md`. Po zakończeniu sprawdź `git status` i `git diff`, a następnie przygotuj Pull Request powiązany z kartą Trello.
+Open the operator UI at `http://127.0.0.1:5173` and Swagger UI at `http://127.0.0.1:5136/swagger`.
 
-## Katalogi komponentów
+To stop the services while retaining database data:
 
-`backend/`, `frontend/` i `tools/webhook-stub/` zawierają na tym etapie tylko `.gitkeep`. `tools/event-generator/` i `tests/` zawierają generator offline oraz testy M1. Compose uruchamia obecnie wyłącznie PostgreSQL; serwisy API i frontend dodaje się po dostarczeniu rzeczywistego kodu i Dockerfile. Puste katalogi nie oznaczają gotowego środowiska aplikacji.
+```powershell
+docker compose down
+```
+
+Use `docker compose down -v` only when intentionally deleting the database volume.
+
+## Local development
+
+- Backend setup, configuration, migration behavior, API endpoints, and tests: [`../backend/README.md`](../backend/README.md).
+- Frontend setup, scripts, live API views, and architecture: [`../frontend/README.md`](../frontend/README.md).
+- Branch and pull request workflow: [`../CONTRIBUTING.md`](../CONTRIBUTING.md).

@@ -1,122 +1,112 @@
 # Frontend
 
-UI for the log and alert monitoring system.
+React operator interface for the Production Machine Log and Alert Monitoring System.
 
-Stack: React 19, TypeScript, Vite, React Router 7, TanStack Query, Tailwind CSS v4, Vitest + React
-Testing Library + MSW, ESLint, Prettier.
+**Stack:** React 19, TypeScript, Vite, React Router 7, TanStack Query, Tailwind CSS v4, Vitest, React Testing Library, MSW, ESLint, and Prettier.
 
-Decisions and their reasons: [adr/](adr/) (one file per decision, template in
-`adr/0000-template.md`).
+Architecture decisions are recorded in [`adr/`](adr/), with a reusable template at [`adr/0000-template.md`](adr/0000-template.md).
 
-## Run
+## Run locally
 
 Requires Node 22.
 
 ```bash
 cd frontend
-npm install
+npm ci
 cp .env.example .env   # PowerShell: Copy-Item .env.example .env
 npm run dev            # http://localhost:5173
 ```
 
-Restart `npm run dev` after changing `.env`.
+Restart the Vite dev server after changing `.env`.
 
-| Variable         | Value                                                                       |
-| ---------------- | --------------------------------------------------------------------------- |
-| `VITE_USE_MOCKS` | `true`: API mocked in the browser (MSW), except Events (always the backend) |
-|                  | `false`: requests go to the backend on `http://localhost:5136` (Vite proxy) |
-| `VITE_API_URL`   | Leave empty in dev. The backend has no CORS, so calls must use the proxy    |
+| Variable | Behavior |
+|---|---|
+| `VITE_USE_MOCKS` | `true` enables MSW for views that define mock handlers; `false` disables browser mocks |
+| `VITE_API_URL` | Leave empty in development. Vite proxies `/api` to `http://localhost:5136` |
+
+The `Events`, `Alerts`, and `Reports` views use the live backend API. `VITE_USE_MOCKS` does not replace those production data paths with fake records.
 
 ## Scripts
 
-| Script               | What it does                       |
-| -------------------- | ---------------------------------- |
-| `npm run dev`        | Dev server                         |
-| `npm run build`      | Type-check + production build      |
-| `npm run preview`    | Serve the production build         |
-| `npm test`           | Run all tests once                 |
-| `npm run test:watch` | Tests in watch mode                |
-| `npm run lint`       | ESLint (includes slice boundaries) |
-| `npm run format`     | Prettier                           |
-| `npm run typecheck`  | TypeScript only                    |
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Run TypeScript checks and create a production build |
+| `npm run preview` | Serve the production build locally |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run lint` | Run ESLint, including feature-boundary rules |
+| `npm run format` | Format files with Prettier |
+| `npm run typecheck` | Run TypeScript checks only |
 
-## Current state
+## Live API views
 
-**Connected to the backend only** (no mock data, also with `VITE_USE_MOCKS=true`):
+### Events
 
-- Events list with filters and pagination, auto-refresh every 5 s: `GET /api/events`
-- Event details page: `GET /api/events/{eventId}`
-- New event form: `POST /api/events`
-- Status change (NEW → Acknowledge / Resolve, ACKNOWLEDGED → Resolve; RESOLVED is final):
-  `PATCH /api/events/{eventId}/status`
-- Alerts list with webhook delivery status (Pending / Sent / Failed) and a Refresh button:
-  `GET /api/alerts`
+The Events view uses backend data for the event list, filters, pagination, details, creation, and status updates:
 
-**Connected to the API** (or MSW when mocks are on):
+- `GET /api/events`: list, filter, and paginate events.
+- `GET /api/events/{eventId}`: load the selected event details.
+- `POST /api/events`: create an event.
+- `PATCH /api/events/{eventId}/status`: submit the current `expectedStatus` and target status.
 
-- API status in the sidebar / top bar: `GET /api/health`, every 30 s
+Allowed status transitions are `NEW` to `ACKNOWLEDGED` or `RESOLVED`, and `ACKNOWLEDGED` to `RESOLVED`. `RESOLVED` is terminal. A `409 Conflict` does not produce a speculative UI update; the page reports the conflict and refreshes the current event state.
 
-**Fake data only** (static, also in production builds):
+The API does not currently expose a text-search parameter. Date, machine, severity, and status filters are mapped to the supported API query parameters.
 
-| Page                         | File                                        |
-| ---------------------------- | ------------------------------------------- |
-| Dashboard (incl. its alerts) | `src/features/dashboard/mocks/fake-data.ts` |
-| Reports                      | `src/features/reports/mocks/fake-data.ts`   |
-| AI Analysis (all four tabs)  | `src/features/ai/mocks/fake-data.ts`        |
+### Alerts
 
-**Not done:**
+The Alerts view uses `GET /api/alerts` and displays the linked event, machine, severity, rule, trigger time, delivery status, and attempt information. Delivery states are shown as `PENDING`, `SENT`, or `FAILED`.
 
-- No text search on Events; the API has no `search` filter.
-- "Download PDF", "Create ticket" do nothing.
-- "Generate report" and "Regenerate" only change text on the page.
-- No authentication.
+### Reports and early warnings
+
+The Reports views use the live early-warning API:
+
+- `GET /api/early-warnings`: list episodes.
+- `GET /api/early-warnings/{episodeId}`: load backend-computed facts and window evidence.
+- `GET /api/early-warnings/{episodeId}/reports`: load version history.
+- `GET /api/early-warnings/{episodeId}/reports/{version}`: load a selected version.
+
+The list supports machine and status filters. Episode details separate deterministic backend evidence (baseline, threshold, window counts, rule metadata, timestamps, and `sourceEventIds`) from AI-generated narrative (`summary`, `hypotheses`, `recommendedChecks`, and `dataLimitations`). The view handles `INSUFFICIENT_DATA`, `UNAVAILABLE`, `GENERATION_FAILED`, pending generation, and ready reports, and supports switching between report versions.
+
+The API polls episode details and report history so a newly generated version becomes visible without a page reload.
+
+## Local mock views and backend chat endpoint
+
+The Dashboard and the `/ai/*` Analysis screens currently use local demo data. The `/ai/assistant` screen generates local mock replies and is not wired to the backend chat endpoint.
+
+The backend independently exposes `POST /api/chat`, which uses a local Ollama model and a read-only database snapshot. See [`../backend/README.md`](../backend/README.md) and [`../docs/ai-usage.md`](../docs/ai-usage.md) for its request contract and runtime configuration.
 
 ## Routes
 
-| Path                                                                | Page                         |
-| ------------------------------------------------------------------- | ---------------------------- |
-| `/`                                                                 | redirects to `/dashboard`    |
-| `/dashboard`, `/events`, `/alerts`, `/raports`                      | slice pages                  |
-| `/events/:eventId`                                                  | event details page           |
-| `/logs`, `/logs/:eventId`                                           | redirect to `/events/...`    |
-| `/ai`                                                               | redirects to `/ai/summaries` |
-| `/ai/summaries`, `/ai/anomalies`, `/ai/root-cause`, `/ai/assistant` | AI Analysis tabs             |
-| `*`                                                                 | 404                          |
+| Path | Page |
+|---|---|
+| `/` | Redirect to `/dashboard` |
+| `/dashboard` | Dashboard (local demo data) |
+| `/events` | Live event explorer |
+| `/events/:eventId` | Live event details |
+| `/alerts` | Live alert feed |
+| `/reports` | Live early-warning episode list |
+| `/reports/:episodeId` | Live episode details and report history |
+| `/raports`, `/raports/:episodeId` | Legacy redirects to `/reports` |
+| `/ai/summaries`, `/ai/anomalies`, `/ai/root-cause`, `/ai/assistant` | Local AI Analysis demo views |
+| `*` | Not found |
 
 ## Structure
 
-```
+```text
 src/
-  app/        shell: providers, router, layout, 404
-  features/   one folder per slice: dashboard, events, alerts, reports, ai
-    <slice>/  index.ts, routes.tsx, pages/, components/, api/, hooks/, types.ts, mocks/
-  shared/     ui/, lib/, mocks/, test/ (only code used by 2+ slices)
-  styles/     index.css (Tailwind + design tokens), design handoff notes
+  app/        providers, router, responsive application shell
+  features/   dashboard, events, alerts, reports, and ai feature slices
+  shared/     reusable UI, API client, hooks, and test utilities
+  styles/     Tailwind entry point, design tokens, and design notes
 ```
 
-Rules (checked by `npm run lint`):
+Feature boundaries are enforced by ESLint:
 
-- Slices do not import from each other.
-- From outside a slice, import only its `index.ts` (e.g. `@/features/events`).
-- `shared/` only for code used by 2+ slices; it never imports from `app/` or `features/`.
-- Tests sit next to the file they test. `@/` maps to `src/`.
+- A feature imports another feature only through its public `index.ts`.
+- `shared/` contains code used by multiple features and does not import from `app/` or `features/`.
+- Server state is managed with TanStack Query; URL search parameters hold shareable filters and pagination state.
+- Tests are colocated with the components and pages they cover.
 
-Adding a slice: copy `features/dashboard`, add its routes to `app/router.tsx`, a nav item to
-`app/layout/nav-items.ts`, and its `mocks/handlers.ts` to `shared/test/handlers.ts`.
-
-## Events data
-
-The Events page has no mock data: it shows only what the backend stores. To fill it, send events
-with the generator from the repo root:
-
-```bash
-python tools/event-generator/generate_events.py --count 100 --send
-```
-
-Tests stub `/api/events*` inline in each test file.
-
-## Design
-
-Colors only from the tokens in `src/styles/index.css` (dark default, light via `data-theme`).
-Details: [ADR-0008](adr/0008-design-tokens-theme-layout.md) and
-`src/styles/log-monitor-design-handoff.md`.
+Design tokens and responsive layout behavior are documented in [ADR-0008](adr/0008-design-tokens-theme-layout.md) and [`src/styles/log-monitor-design-handoff.md`](src/styles/log-monitor-design-handoff.md).
