@@ -33,6 +33,9 @@ services:
       Ai__Model: ${AI_MODEL:-}
       Ai__ApiKey: ${AI_API_KEY:-}
       Ai__TimeoutSeconds: ${AI_TIMEOUT_SECONDS:-90}
+      Ollama__Url: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      Ollama__Model: ${OLLAMA_MODEL:-qwen3:8b}
+      Ollama__TimeoutSeconds: ${OLLAMA_TIMEOUT_SECONDS:-180}
     ports:
       - target: 8080
         published: "${API_PORT:-5136}"

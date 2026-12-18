@@ -44,6 +44,7 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>, IAsyncLifet
 
     public WebhookRecorder WebhookRecorder { get; } = new();
     internal AiStubHandler AiStub { get; } = new();
+    internal OllamaStubHandler OllamaStub { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -54,6 +55,9 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("Ai:Endpoint", "http://ai-stub.test/report");
         builder.UseSetting("Ai:Model", "test-model");
         builder.UseSetting("Ai:ApiKey", "test-key");
+        builder.UseSetting("Ollama:Url", "http://ollama-stub.test/");
+        builder.UseSetting("Ollama:Model", "test-model");
+        builder.UseSetting("Ollama:TimeoutSeconds", "1");
 
         builder.ConfigureServices(services =>
         {
@@ -67,6 +71,9 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>, IAsyncLifet
 
             services.AddHttpClient<AiReportsService>()
                 .ConfigurePrimaryHttpMessageHandler(() => AiStub);
+
+            services.AddHttpClient<OllamaChatService>()
+                .ConfigurePrimaryHttpMessageHandler(() => OllamaStub);
         });
     }
 
@@ -88,6 +95,7 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>, IAsyncLifet
     {
         WebhookRecorder.SetResponseStatus(HttpStatusCode.OK);
         WebhookRecorder.Clear();
+        OllamaStub.Reset();
         AiStub.SetResponse("""
             {"summary":"The warning rate increased across consecutive windows.","hypotheses":["A gradual mechanical degradation may be occurring."],"recommendedChecks":["Inspect vibration sensor readings."],"dataLimitations":[]}
             """);
