@@ -322,7 +322,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}
         '503':
-          description: Asystent AI lub baza danych są niedostępne
+          description: Usługa asystenta AI (Ollama) jest niedostępna lub zwróciła błąd
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetails'}

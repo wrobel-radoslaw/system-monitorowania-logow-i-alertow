@@ -72,7 +72,15 @@ public sealed class OllamaChatService(
         return reply.Trim();
     }
 
-    private static string RemoveThinkBlocks(string content) =>
-        Regex.Replace(content, @"<think\b[^>]*>.*?(?:</think\s*>|\z)", string.Empty,
+    private static string RemoveThinkBlocks(string content)
+    {
+        // Some Ollama models return reasoning without an opening <think> tag,
+        // while still ending it with </think>.
+        var closingTag = Regex.Match(content, @"</think\s*>", RegexOptions.IgnoreCase);
+        if (closingTag.Success)
+            content = content[(closingTag.Index + closingTag.Length)..];
+
+        return Regex.Replace(content, @"<think\b[^>]*>.*?(?:</think\s*>|\z)", string.Empty,
             RegexOptions.IgnoreCase | RegexOptions.Singleline).Trim();
+    }
 }

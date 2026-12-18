@@ -57,6 +57,7 @@ public sealed class ApiTestFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("Ai:ApiKey", "test-key");
         builder.UseSetting("Ollama:Url", "http://ollama-stub.test/");
         builder.UseSetting("Ollama:Model", "test-model");
+        builder.UseSetting("Ollama:TimeoutSeconds", "1");
 
         builder.ConfigureServices(services =>
         {
